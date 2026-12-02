@@ -79,13 +79,13 @@ class _EjercicioRespiracionState extends State<EjercicioRespiracion>
   String get _textoFase {
     switch (_faseActual) {
       case FaseRespiracion.inhalar:
-        return 'Inhalá lentamente\npor la nariz';
+        return 'Inhala lentamente\npor la nariz';
       case FaseRespiracion.retener:
-        return 'Mantené el aire';
+        return 'Mantén el aire';
       case FaseRespiracion.exhalar:
-        return 'Exhalá con calma';
+        return 'Exhala con calma';
       case FaseRespiracion.pausar:
-        return 'Esperá sin aire';
+        return 'Espera sin aire';
     }
   }
 
@@ -122,7 +122,7 @@ class _EjercicioRespiracionState extends State<EjercicioRespiracion>
                   ),
                   const Expanded(
                     child: Text(
-                      'Respirá un minuto',
+                      'Respira un minuto',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,

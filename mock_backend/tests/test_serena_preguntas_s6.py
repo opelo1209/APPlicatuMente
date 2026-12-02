@@ -68,7 +68,13 @@ def test_preguntar_que_le_pasa_al_cuerpo_es_consulta(mensaje):
 
 
 @pytest.mark.parametrize(
-    "mensaje", ["ayúdame con mi tarea de matemáticas", "resuélveme este ejercicio de física", "hazme la tarea de inglés"]
+    "mensaje",
+    [
+        "ayúdame con mi tarea de matemáticas",
+        "resuélveme este ejercicio de física",
+        "hazme la tarea de inglés",
+        "¿puedes hacer mi tarea?",
+    ],
 )
 def test_la_tarea_de_otras_materias_es_un_limite(mensaje):
     assert "pide_tarea" in hechos_de_limites(mensaje)

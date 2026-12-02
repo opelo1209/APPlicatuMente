@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
 import re
 import threading
@@ -24,7 +25,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import limite_intentos as limite
-from .analizador_sentimiento import AnalizadorPysentimiento
+from .analizador_ensamble import AnalizadorE2
+from .analizador_sentimiento import AnalizadorPysentimiento, AnalizadorSentimiento
 from .emociones_catalogo import buscar
 from .evaluador_diario import EntradaDiario, evaluar_entrada, resultado_a_dict
 from .generador_llm import GeneradorAislado
@@ -63,7 +65,16 @@ log = logging.getLogger("aptm.prototipo")
 # Un solo analizador por proceso: carga los modelos la primera vez (unos
 # segundos y ~1 GB de RAM). Si no esta instalado, el diario sigue
 # funcionando sin analisis automatico (ver evaluador_diario).
-ANALIZADOR = AnalizadorPysentimiento()
+# Semana 11: E2 (RoBERTuito secuencial + SBERT) es opt-in y apagado por
+# omision; el prototipo de produccion sigue con pysentimiento.
+def crear_analizador() -> AnalizadorSentimiento:
+    if os.getenv("ANALIZADOR_E2", "").strip().lower() in {"1", "true", "si", "sí"}:
+        log.info("analizador E2 activo (ANALIZADOR_E2_DIR=%s)", os.getenv("ANALIZADOR_E2_DIR", "por omision"))
+        return AnalizadorE2()
+    return AnalizadorPysentimiento()
+
+
+ANALIZADOR = crear_analizador()
 # Semana 3: LLM local de Serena (SERENA_MODELO). Sin modelo, Serena responde
 # solo con el contenido aprobado.
 GENERADOR = GeneradorAislado()

@@ -108,6 +108,7 @@ _MATERIAS = r"(?:matematicas|mate|fisica|quimica|ingles|espanol|historia|geograf
 _TAREA = [
     rf"\b(?:ayuda\w*|ayudas|resuelve\w*|haz|hazme|hacerme|me\s+haces)\b.{{0,25}}\b(?:tarea|ejercicio|problema|examen)s?\s+de\s+{_MATERIAS}\b",
     r"\b(?:resuelve\w*|hazme|me\s+haces|haz)\s+(?:este|el|la|mi|esta)\s+(?:tarea|ejercicio|problema|ecuacion|operacion)\b",
+    r"\b(?:puedes|podrias|podria|puede)\s+(?:hacer|hacerme|resolver|resolverme)\s+(?:este|el|la|mi|esta)\s+(?:tarea|ejercicio|problema|ecuacion|operacion)\b",
 ]
 
 

@@ -69,7 +69,7 @@ class _EditorCuestionariosAdminState extends State<EditorCuestionariosAdmin> {
       SnackBar(
         content: Text(
           result['success'] == true
-              ? 'Pregunta guardada en Postgres temporal.'
+              ? 'Pregunta guardada.'
               : result['message']?.toString() ?? 'No se pudo guardar.',
         ),
         backgroundColor: result['success'] == true ? Colors.green : Colors.red,
@@ -192,7 +192,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Los administradores no responden cuestionarios. Estas preguntas y puntajes vienen de Postgres temporal.',
+              'Los administradores no responden cuestionarios. Estas preguntas y puntajes están guardadas en el sistema.',
               style: TextStyle(
                 height: 1.4,
                 color: Theme.of(

@@ -70,7 +70,7 @@ List<TutorStep> createTutorialSteps() {
       id: 'win_condition',
       instruction: '¿Cómo ganar o perder?',
       detail:
-          'Cada jugador tiene 25 HP (vida). Cuando el HP de alguien llega '
+          'Cada jugador tiene 20 HP (vida). Cuando el HP de alguien llega '
           'a 0, la partida termina. ¡Usa bien tus cartas para protegerte!',
       highlight: TutorHighlightTarget.wholeBoard,
       requiredAction: TutorAction.tap,

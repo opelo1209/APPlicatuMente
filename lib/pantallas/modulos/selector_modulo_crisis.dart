@@ -403,7 +403,7 @@ class _InfoBox extends StatelessWidget {
           Text(
             isAdmin
                 ? 'Como administrador, puedes editar preguntas y puntajes. El monitoreo de respuestas está en el menú lateral.'
-                : 'Este contenido cambia según tu rol y progreso consultado en Postgres.',
+                : 'Este contenido cambia según tu rol y tu progreso en la app.',
             style: TextStyle(
               fontSize: 14,
               height: 1.5,

@@ -39,9 +39,14 @@ from .acompanamiento import (
     LIMITE_METODO,
     sin_repetir,
 )
-from .analizador_sentimiento import AnalizadorNoDisponible, AnalizadorSentimiento, ResultadoSentimiento
+from .analizador_sentimiento import (
+    UMBRAL_CLARAMENTE_NEGATIVO_POR_OMISION,
+    UMBRAL_CLARAMENTE_POSITIVO_POR_OMISION,
+    AnalizadorNoDisponible,
+    AnalizadorSentimiento,
+    ResultadoSentimiento,
+)
 from .clasificador_riesgo import clasificar_mensaje, combinar_con_nivel_cssrs, normalizar_chat
-from .evaluador_diario import UMBRAL_CONFIANZA
 from .contexto_mensaje import HECHO_CONSULTA, TEMAS_CON_LINEAS, analizar_contexto, pregunta_por_serena, queja_de_la_app
 from .exploracion import lineas_para, pregunta_seguimiento
 from .generador_llm import GeneradorNoDisponible, GeneradorRespuesta
@@ -266,14 +271,14 @@ APERTURA_NEUTRA = "Gracias por escribirme."
 # daba 0.95 de negativo a «Me dormí tarde y ando un poco cansado». Con las 120
 # frases de la bateria, exigir ademas una emocion negativa deja en 0 los dias
 # neutros con apertura negativa (antes 8 de 20 en s5).
-UMBRAL_CLARAMENTE_NEGATIVO = 0.6
+UMBRAL_CLARAMENTE_NEGATIVO = UMBRAL_CLARAMENTE_NEGATIVO_POR_OMISION
 EMOCIONES_NEGATIVAS = frozenset({"tristeza", "enojo", "miedo", "asco"})
 
 
 def claramente_negativo(analisis) -> bool:
     if analisis is None or getattr(analisis, "polaridad", None) != "negativo":
         return False
-    if analisis.probabilidad("negativo") < UMBRAL_CLARAMENTE_NEGATIVO:
+    if analisis.probabilidad("negativo") < analisis.umbral_claramente_negativo:
         return False
     return analisis.emocion_principal() in EMOCIONES_NEGATIVAS
 
@@ -283,7 +288,7 @@ def claramente_negativo(analisis) -> bool:
 # positivo (0.76). Serena solo celebra si el mensaje es CLARAMENTE positivo:
 # con 0.85 o mas, o con alegria. Medido con esos mensajes; POR CONFIRMAR con
 # la bateria de 120 frases.
-UMBRAL_CLARAMENTE_POSITIVO = 0.85
+UMBRAL_CLARAMENTE_POSITIVO = UMBRAL_CLARAMENTE_POSITIVO_POR_OMISION
 EMOCION_POSITIVA = "alegria"
 
 
@@ -292,7 +297,7 @@ def claramente_positivo(analisis) -> bool:
         return False
     if analisis.emocion_principal() == EMOCION_POSITIVA:
         return True
-    return analisis.probabilidad("positivo") >= UMBRAL_CLARAMENTE_POSITIVO
+    return analisis.probabilidad("positivo") >= analisis.umbral_claramente_positivo
 
 
 def _alarma_cronicidad(mensaje: str, historial, entrada) -> dict | None:
@@ -529,7 +534,7 @@ def responder(
         # Semana 6: una queja sobre la app («no veo completo el mensaje»)
         # tampoco describe a quien escribe: no es malestar ni suma a la racha.
         analisis = None
-    elif analisis is not None and analisis.probabilidad(analisis.polaridad) >= UMBRAL_CONFIANZA:
+    elif analisis is not None and analisis.probabilidad(analisis.polaridad) >= analisis.umbral_confianza:
         hechos.add({"positivo": "polaridad_positiva", "neutro": "polaridad_neutra", "negativo": "polaridad_negativa"}[analisis.polaridad])
     entrada = decidir(hechos, METAS_SERENA)
     crisis_previa = "crisis_previa" in sesion

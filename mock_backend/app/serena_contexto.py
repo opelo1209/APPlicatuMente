@@ -33,7 +33,7 @@ from typing import Mapping
 from .analizador_sentimiento import AnalizadorNoDisponible, AnalizadorSentimiento, ResultadoSentimiento
 from .clasificador_riesgo import clasificar_mensaje, combinar_con_nivel_cssrs
 from .contexto_mensaje import analizar_contexto
-from .evaluador_diario import LINEAS_AYUDA, UMBRAL_CONFIANZA
+from .evaluador_diario import LINEAS_AYUDA
 from .motor_wang import ACCION_CRISIS, ACCION_EXPLORAR, Decision, decidir
 
 INTENCION_INFORMATIVA = "pregunta_informativa"
@@ -116,7 +116,7 @@ def detectar_intencion(mensaje: str) -> str:
 
 
 def _contexto_interno(analisis: ResultadoSentimiento | None, intencion: str, decision: Decision) -> str:
-    if analisis is not None and analisis.probabilidad(analisis.polaridad) >= UMBRAL_CONFIANZA:
+    if analisis is not None and analisis.probabilidad(analisis.polaridad) >= analisis.umbral_confianza:
         polaridad = analisis.polaridad
         confianza = f"{analisis.probabilidad(polaridad):.0%}"
         emociones = ", ".join(e for e, p in analisis.emociones[:2] if p >= 0.2) or "sin emoción clara"
@@ -155,7 +155,7 @@ def preparar_turno(
         analisis = None
 
     hechos = set(riesgo.categorias)
-    if analisis is not None and analisis.probabilidad(analisis.polaridad) >= UMBRAL_CONFIANZA:
+    if analisis is not None and analisis.probabilidad(analisis.polaridad) >= analisis.umbral_confianza:
         hechos.add({"positivo": "polaridad_positiva", "neutro": "polaridad_neutra", "negativo": "polaridad_negativa"}[analisis.polaridad])
     decision = decidir(hechos)
     intencion = detectar_intencion(mensaje)

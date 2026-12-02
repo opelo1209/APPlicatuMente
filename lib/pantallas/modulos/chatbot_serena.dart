@@ -279,7 +279,7 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Si estas pasando por un momento dificil, no tienes que estar solo.',
+              'Si estás pasando por un momento difícil, no tienes que vivirlo sin compañía.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,

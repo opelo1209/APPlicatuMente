@@ -30,6 +30,8 @@ from types import MappingProxyType
 from typing import Mapping
 
 from .analizador_sentimiento import (
+    UMBRAL_CONFIANZA_POR_OMISION,
+    UMBRAL_SEGUNDA_EVALUACION_POR_OMISION,
     AnalizadorNoDisponible,
     AnalizadorSentimiento,
     ResultadoSentimiento,
@@ -64,7 +66,7 @@ MAX_CARACTERES_TEXTO = 5000
 # Por debajo de esta probabilidad el analizador "no esta seguro" y la app no
 # le dice al estudiante que su autoevaluacion difiere. Valor provisional:
 # se debe calibrar con la evaluacion del reporte.
-UMBRAL_CONFIANZA = 0.6
+UMBRAL_CONFIANZA = UMBRAL_CONFIANZA_POR_OMISION
 # Semana 10 (asesor, 25 nov): el analizador es una guia «por debajo del
 # agua». Nivel 2: si el estudiante marco su dia como positivo y el analizador
 # lee el texto como negativo con al menos esta probabilidad, se registra en
@@ -72,7 +74,7 @@ UMBRAL_CONFIANZA = 0.6
 # Con las 274 respuestas de REDCap etiquetadas por psicologia, el modelo de
 # produccion con 0.9 acierta el 76 % de las veces que se activa y nunca se
 # activo con una respuesta positiva (reporte S10, seccion de la regla).
-UMBRAL_SEGUNDA_EVALUACION = 0.9
+UMBRAL_SEGUNDA_EVALUACION = UMBRAL_SEGUNDA_EVALUACION_POR_OMISION
 # Nivel 1: con una senal de riesgo alto en el texto, la etiqueta guardada es
 # negativa aunque el estudiante haya marcado otra cosa.
 AJUSTE_RIESGO = "riesgo"
@@ -202,7 +204,7 @@ def _analizar(texto: str, analizador: AnalizadorSentimiento) -> tuple[ResultadoS
 
 
 def _es_confiable(analisis: ResultadoSentimiento | None) -> bool:
-    return analisis is not None and analisis.probabilidad(analisis.polaridad) >= UMBRAL_CONFIANZA
+    return analisis is not None and analisis.probabilidad(analisis.polaridad) >= analisis.umbral_confianza
 
 
 MENSAJE_GUARDADO = "Gracias por escribir. Tu registro de hoy quedó guardado."
@@ -312,7 +314,7 @@ def _segunda_evaluacion(entrada: EntradaDiario, analisis: ResultadoSentimiento |
     # se respeta siempre («mi dia fue el mismo de siempre»).
     if consulta or analisis is None or entrada.polaridad != POLARIDAD_POSITIVA:
         return None
-    if analisis.probabilidad(POLARIDAD_NEGATIVA) >= UMBRAL_SEGUNDA_EVALUACION:
+    if analisis.probabilidad(POLARIDAD_NEGATIVA) >= analisis.umbral_segunda_evaluacion:
         return SEGUNDA_NEGATIVO
     return None
 
