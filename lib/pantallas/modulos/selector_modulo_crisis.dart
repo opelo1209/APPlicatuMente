@@ -213,7 +213,7 @@ class _SelectorModuloCrisisState extends State<SelectorModuloCrisis> {
                                 MÓDULO DE SUICIDIO
                             =====================================================*/ 
                           _ModuleCard(
-                            title: 'Riesgo de suicidio',
+                            title: 'Guardianes de la Mente',
                             subtitle: _suicidioCompletado
                                 ? 'Este cuestionario ya fue respondido. Continúa con el siguiente módulo.'
                                 : 'Conoce las señales, comprende factores de riesgo y evalúa la situación de forma segura.',
@@ -241,7 +241,7 @@ class _SelectorModuloCrisisState extends State<SelectorModuloCrisis> {
                                 ? 'Este cuestionario ya fue respondido. Continúa con el siguiente módulo.'
                                 : _ansiedadDisponible
                                 ? 'Módulo desbloqueado. Revisa la información y responde el cuestionario.'
-                                : 'Se desbloquea al completar Autolesiones y Riesgo de suicidio.',
+                                : 'Se desbloquea al completar Autolesiones y Guardianes de la Mente.',
                             icon: Icons.self_improvement_rounded,
                             color: _perfilTipo == 'estudiante'
                                 ? AppPersonalizacion.lighten(_accentColor, 0.18)

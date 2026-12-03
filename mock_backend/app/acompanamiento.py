@@ -22,6 +22,7 @@ from types import MappingProxyType
 from typing import Iterable, Mapping
 
 from .contexto_mensaje import (
+    TEMA_ACOSO,
     TEMA_AUTOLESION,
     TEMA_BIENESTAR,
     TEMA_DEPRESION,
@@ -104,6 +105,19 @@ FICHAS_INFORMATIVAS: Mapping[str, str] = MappingProxyType(
             "La autolesión es hacerse daño a propósito, sin querer morir; muchas veces es una forma de aguantar "
             "un dolor emocional muy fuerte. No es para llamar la atención y sí tiene salida: hablarlo con "
             "alguien de confianza o con un profesional ayuda."
+        ),
+        # Ficha entregada por la Dra. Gonzalez el 30 de noviembre de 2026.
+        TEMA_ACOSO: (
+            "El acoso escolar, o bullying, es cuando una persona o un grupo lastima a propósito y una y otra vez "
+            "a otro compañero o compañera que no puede defenderse fácilmente, porque tiene menos fuerza, menos "
+            "amigos o menos poder dentro del grupo. Puede ser físico (golpes, empujones, zancadillas), verbal "
+            "(insultos, apodos, burlas), social (dejar a alguien fuera, inventar chismes, hacer que nadie le "
+            "hable) o en línea (mensajes, memes, fotos o videos para humillar o amenazar). Muchas veces pasa a "
+            "escondidas de los adultos, pero casi nunca sin público: quien acosa busca llamar la atención y ganar "
+            "popularidad, y por eso necesita que otros se rían, compartan o se queden callados. Una pelea entre "
+            "amigos, una discusión o una broma entre iguales no es bullying; lo es cuando hay intención de dañar, "
+            "se repite y hay desigualdad entre las dos partes. Por eso, lo que haces cuando lo ves también cuenta: "
+            "no reírte, apoyar a quien lo sufre o avisar a un adulto de confianza puede hacer que el acoso se detenga."
         ),
     }
 )

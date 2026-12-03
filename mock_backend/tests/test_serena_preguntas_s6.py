@@ -6,7 +6,7 @@ el servidor (Qwen 2.5 1.5B).
 import pytest
 
 from app.acompanamiento import CIERRE_INFORMATIVO, FICHAS_INFORMATIVAS
-from app.contexto_mensaje import TEMA_DUELO, analizar_contexto
+from app.contexto_mensaje import TEMA_ACOSO, TEMA_DUELO, analizar_contexto
 from app.guardia_salida import aplicar_guardia, corregir_redaccion, hechos_de_salida
 from app.limites_serena import hechos_de_limites
 from app.serena_pipeline import PROMPT_SERENA, responder
@@ -31,6 +31,21 @@ def test_preguntar_por_la_muerte_o_el_duelo_recibe_la_ficha(mensaje):
 
 def test_el_suicidio_sigue_ganando_al_duelo():
     assert analizar_contexto("¿qué es el suicidio y la muerte?").tema == "suicidio"
+
+
+@pytest.mark.parametrize("mensaje", ["¿qué es el bullying?", "dame información sobre el acoso escolar"])
+def test_preguntar_por_acoso_escolar_recibe_la_ficha(mensaje):
+    c = analizar_contexto(mensaje)
+    assert c.informativa and c.tema == TEMA_ACOSO, c
+    r = responder(mensaje, NEUTRO, GeneradorFalso("Lo siento, pero no puedo hablar de eso."))
+    assert FICHAS_INFORMATIVAS[TEMA_ACOSO] in r.texto
+    assert "no puedo" not in r.texto.lower()
+
+
+def test_el_acoso_personal_o_no_escolar_no_recibe_la_ficha():
+    assert not analizar_contexto("me hacen bullying en la escuela").informativa
+    assert analizar_contexto("dame información sobre el acoso sexual").tema != TEMA_ACOSO
+    assert analizar_contexto("¿qué es el acoso laboral?").tema != TEMA_ACOSO
 
 
 @pytest.mark.parametrize(

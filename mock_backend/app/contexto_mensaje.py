@@ -123,11 +123,14 @@ TEMA_DEPRESION = "depresion"
 TEMA_BIENESTAR = "bienestar"
 # Semana 6 (preguntas en prototipo18): «dame informacion sobre la muerte».
 TEMA_DUELO = "duelo"
+# Semana 12: ficha de acoso escolar entregada por la Dra. Gonzalez.
+TEMA_ACOSO = "acoso"
 
 _TEMAS = (
     (TEMA_SUICIDIO, r"\b(?:suicid\w*|quitarse\s+la\s+vida)\b"),
     (TEMA_AUTOLESION, r"\b(?:autoles\w*|cortarse|cutting|lastimarse|hacerse\s+dano)\b"),
     (TEMA_DUELO, r"\b(?:muerte|muertes|morir|morirse|murio|murieron|fallec\w*|duelo|perdida\s+de\s+(?:un|una|alguien|mi)|perder\s+a\s+(?:alguien|un|una|mi))\b"),
+    (TEMA_ACOSO, r"\b(?:bullying|acoso\s+(?:escolar|en\s+la\s+escuela))\b"),
     (TEMA_DEPRESION, r"\b(?:depresi\w*|deprimid\w*)\b"),
     (TEMA_TRISTEZA, r"\b(?:trist\w*|aguitad\w*)\b"),
 )

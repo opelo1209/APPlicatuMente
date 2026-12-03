@@ -19,8 +19,9 @@ import app.main as main_mod
 from app import resumen_tutor as rt
 from app.resumen_tutor import (
     DIAS_DIFICILES_PARA_PLATICAR,
+    DIAS_VENTANA_PARA_PLATICAR,
     DiaDiario,
-    dias_dificiles_seguidos,
+    dias_dificiles_en_ventana,
     fin_de_mes,
     dia_de_fila,
     mes_anterior,
@@ -56,52 +57,62 @@ def test_de_la_fila_no_queda_el_texto():
     assert not hasattr(d, "texto") and not hasattr(d, "altisonantes")
 
 
-# Semana 9: la Dra. aclaró la pregunta 6: «Cuando el alumno lleve 60 días
-# reportando días difíciles». Ya no es el 60 % del mes.
+# Semana 12: el asesor aclaró que la regla de los 60 días es si 3 o más días
+# registrados son difíciles dentro de esos 60 días, sin exigir que sean
+# consecutivos.
 
 
 def _d(fecha, polaridad):
     return DiaDiario(fecha, polaridad)
 
 
-def test_un_mes_casi_todo_dificil_ya_no_basta_para_sugerir_platicar():
-    assert DIAS_DIFICILES_PARA_PLATICAR == 60
-    tres_de_cinco = [dia(1, "negativo"), dia(2, "negativo"), dia(3, "negativo"), dia(4, "positivo"), dia(5, "neutro")]
-    assert "platicar" not in resumir_diario(tres_de_cinco, "Ana", "octubre").texto
-
-
-def test_sugiere_platicar_desde_60_dias_seguidos_de_dias_dificiles():
-    mes = [dia(5, "negativo"), dia(20, "negativo")]
-    r = resumir_diario(mes, "Ana", "octubre de 2026", dificiles_seguidos=60)
-    assert "Desde hace 60 días, los días que registra son difíciles." in r.texto
+def test_tres_dias_dificiles_en_la_ventana_sugieren_platicar():
+    assert DIAS_VENTANA_PARA_PLATICAR == 60
+    assert DIAS_DIFICILES_PARA_PLATICAR == 3
+    mes = [dia(5, "negativo"), dia(20, "negativo"), dia(28, "negativo"), dia(29, "positivo")]
+    r = resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=3)
+    assert "En los últimos 60 días, Ana registró 3 días difíciles." in r.texto
     assert "platicar" in r.texto
-    assert "platicar" not in resumir_diario(mes, "Ana", "octubre de 2026", dificiles_seguidos=59).texto
+    assert "platicar" not in resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=2).texto
 
 
-def test_la_racha_se_cuenta_en_dias_de_calendario_hasta_fin_de_mes():
-    fin = fin_de_mes(2026, 10)
-    assert fin == date(2026, 10, 31)
-    historial = [_d(date(2026, 9, 1), "negativo"), _d(date(2026, 9, 20), "negativo"), _d(date(2026, 10, 30), "negativo")]
-    # Del 1 de septiembre al 31 de octubre: 61 días, aunque solo escribió 3.
-    assert dias_dificiles_seguidos(historial, fin) == 61
+def test_un_mes_con_dos_dificiles_no_basta_para_sugerir_platicar():
+    dos_de_cinco = [dia(1, "negativo"), dia(2, "negativo"), dia(3, "positivo"), dia(4, "positivo"), dia(5, "neutro")]
+    assert "platicar" not in resumir_diario(dos_de_cinco, "Ana", "octubre").texto
 
 
-def test_un_dia_regular_o_bueno_reinicia_la_racha():
+def test_la_ventana_cuenta_dias_del_mes_anterior_y_no_los_posteriores():
     fin = date(2026, 10, 31)
     historial = [
-        _d(date(2026, 8, 1), "negativo"),
-        _d(date(2026, 9, 10), "neutro"),
-        _d(date(2026, 9, 11), "negativo"),
-        _d(date(2026, 10, 25), "negativo"),
+        _d(date(2026, 9, 1), "negativo"),
+        _d(date(2026, 9, 2), "negativo"),
+        _d(date(2026, 10, 30), "negativo"),
+        _d(date(2026, 11, 1), "negativo"),
     ]
-    assert dias_dificiles_seguidos(historial, fin) == 51  # desde el 11 de septiembre
-    assert dias_dificiles_seguidos([*historial, _d(date(2026, 10, 30), "positivo")], fin) == 0
+    assert dias_dificiles_en_ventana(historial, fin) == 2
+    assert dias_dificiles_en_ventana([*historial, _d(date(2026, 9, 3), "negativo")], fin) == 3
 
 
-def test_la_racha_no_mira_despues_del_mes_resumido():
-    historial = [_d(date(2026, 8, 1), "negativo"), _d(date(2026, 11, 2), "positivo")]
-    assert dias_dificiles_seguidos(historial, date(2026, 10, 31)) == 92
-    assert dias_dificiles_seguidos([], date(2026, 10, 31)) == 0
+def test_un_dia_bueno_o_regular_no_borra_los_dificiles_de_la_ventana():
+    fin = date(2026, 10, 31)
+    historial = [
+        _d(date(2026, 9, 11), "negativo"),
+        _d(date(2026, 9, 12), "positivo"),
+        _d(date(2026, 10, 25), "neutro"),
+        _d(date(2026, 10, 26), "negativo"),
+    ]
+    assert dias_dificiles_en_ventana(historial, fin) == 2
+
+
+def test_la_ventana_no_mira_despues_del_mes_resumido():
+    assert dias_dificiles_en_ventana([], date(2026, 10, 31)) == 0
+    assert dias_dificiles_en_ventana([_d(date(2026, 11, 2), "negativo")], date(2026, 10, 31)) == 0
+
+
+def test_los_dias_repetidos_cuentan_una_sola_vez():
+    fin = date(2026, 10, 31)
+    historial = [_d(date(2026, 10, 20), "negativo"), _d(date(2026, 10, 20), "negativo")]
+    assert dias_dificiles_en_ventana(historial, fin) == 1
 
 
 def test_fin_de_mes_en_diciembre_y_febrero():
@@ -252,15 +263,16 @@ def test_estudiante_inexistente(cliente, admin):  # noqa: F811
     assert cliente.get("/admin/resumen-tutor/999999999", headers=admin).status_code == 404
 
 
-def test_el_tutor_recibe_la_sugerencia_si_la_racha_empezo_antes_del_mes(cliente):  # noqa: F811
-    # Semana 9: dos días difíciles, uno hace 70 días y otro el mes pasado.
+def test_el_tutor_recibe_la_sugerencia_con_tres_dificiles_en_la_ventana(cliente):  # noqa: F811
+    # Semana 12: tres días difíciles dentro de los últimos 60 días, aunque no
+    # sean consecutivos y dos caigan fuera del mes resumido.
     estudiante = _crear_usuario("usuarios_estudiantes", "est_s9")
     padre = _crear_usuario("usuarios_padres", "tutor_s9")
     with main_mod.db_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT id_usuario FROM usuarios_estudiantes WHERE nombre_usuario = %s", (estudiante,))
             id_estudiante = cur.fetchone()["id_usuario"]
-            for dias_antes in (70, 5):
+            for dias_antes in (70, 40, 20, 5):
                 cur.execute(
                     """
                     INSERT INTO diario_entradas (id_estudiante, fecha, polaridad, emociones, texto, resultado, accion)
@@ -275,8 +287,9 @@ def test_el_tutor_recibe_la_sugerencia_si_la_racha_empezo_antes_del_mes(cliente)
         r = cliente.get("/users/padres/resumen-mensual", headers=_token(cliente, padre))
         assert r.status_code == 200, r.text
         resumen = r.json()["resumenes"][0]
-        assert resumen["dias_con_registro"] == 1  # solo uno cae en el mes pasado
-        assert "los días que registra son difíciles" in resumen["texto"]
+        assert resumen["dias_con_registro"] == 2  # dos caen en el mes pasado
+        assert "En los últimos 60 días" in resumen["texto"]
+        assert "3 días difíciles" in resumen["texto"]
         assert "platicar" in resumen["texto"]
         assert "triste" not in resumen["texto"]
     finally:

@@ -453,7 +453,7 @@ def module_access_for_role(profile: str, progress: dict[str, Any]) -> list[dict[
         },
         {
             "id": "suicidio",
-            "title": "Riesgo de suicidio",
+            "title": "Guardianes de la Mente",
             "enabled": capabilities["can_answer_questionnaires"] and not suicidio_done,
             "locked": suicidio_done,
             "completed": suicidio_done,

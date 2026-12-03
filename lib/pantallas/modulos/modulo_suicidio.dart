@@ -199,7 +199,7 @@ class _ModuloSuicidioState extends State<ModuloSuicidio> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black87),
         title: const Text(
-          'Riesgo de Suicidio',
+          'Guardianes de la Mente',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
@@ -261,7 +261,7 @@ class _ModuloSuicidioState extends State<ModuloSuicidio> {
                               const SizedBox(width: 16),
                               const Expanded(
                                 child: Text(
-                                  'Importancia de la Evaluación',
+                                  'Nos interesa cómo te has sentido últimamente.',
                                   style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w900,
@@ -275,7 +275,7 @@ class _ModuloSuicidioState extends State<ModuloSuicidio> {
                           const SizedBox(height: 16),
                           Text.rich(
                             italicAcronyms(
-                              'Esta sección integra la evaluación de depresión y riesgo (PHQ-9) junto con ideación suicida reciente (C-SSRS). El objetivo es detectar a tiempo el malestar emocional, los pensamientos de muerte y la posible planificación para orientar el apoyo necesario.',
+                              'Nos gustaría que respondieras estas preguntas.',
                               const TextStyle(
                                 fontSize: 15,
                                 height: 1.6,

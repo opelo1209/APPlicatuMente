@@ -855,7 +855,7 @@ class _PrincipalState extends State<Principal>
           imagePath: 'assets/imagenes/quetzal_4.png',
           title: _perfilTipo == 'padre'
               ? "Acompañamiento familiar"
-              : "¿Pensamientos suicidas?",
+              : "Guardianes de la Mente",
           subtitle: _crisisSubtitle,
           color: _isStudentProfile ? _studentAccentColor : const Color(0xFF66BB6A),
           onTap: () {

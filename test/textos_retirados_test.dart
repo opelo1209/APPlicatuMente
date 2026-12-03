@@ -127,6 +127,38 @@ void main() {
     );
   });
 
+  test('el módulo de crisis se llama Guardianes de la Mente', () {
+    for (final archivo in [
+      'lib/pantallas/principal.dart',
+      'lib/pantallas/modulos/modulo_suicidio.dart',
+      'lib/pantallas/modulos/selector_modulo_crisis.dart',
+    ]) {
+      final fuente = File(archivo).readAsStringSync();
+      expect(fuente, contains('Guardianes de la Mente'), reason: archivo);
+      expect(fuente, isNot(contains('Pensamientos suicidas')), reason: archivo);
+    }
+  });
+
+  test('la evaluación usa el texto aprobado para el estudiante', () {
+    final fuente = _fuente('modulo_suicidio.dart');
+    expect(fuente, contains('Nos interesa cómo te has sentido últimamente.'));
+    expect(fuente, contains('Nos gustaría que respondieras estas preguntas.'));
+    expect(
+      fuente,
+      isNot(contains('Esta sección integra la evaluación de depresión')),
+    );
+  });
+
+  test('el abuso económico aclara quién puede ejercerlo', () {
+    final fuente = File(
+      'lib/pantallas/cuestionarios/cuestionario_relaciones.dart',
+    ).readAsStringSync();
+    expect(
+      fuente,
+      contains('Si has sentido por parte de alguna persona, novio o familiar'),
+    );
+  });
+
   test('no quedan textos técnicos visibles en la interfaz', () {
     for (final archivo in [
       'lib/pantallas/principal.dart',
