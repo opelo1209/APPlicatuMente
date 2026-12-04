@@ -1,0 +1,14 @@
+# Semana 11: dependencias extra del analizador E2 (app/analizador_ensamble.py).
+# Solo hacen falta con ANALIZADOR_E2=1; sin ellas el backend sigue con
+# pysentimiento.
+#
+# sentence-transformers 6.3.0 y no la 3.3.1 de requirements-entrenamiento.txt:
+# la 3.3.1 exige transformers<5 y bajaria el transformers 5.18 del servidor,
+# del que depende pysentimiento. La 6.3.0 se instala sin cambiar torch,
+# transformers ni numpy (comprobado con pip --dry-run en el servidor y en la
+# maquina local; los embeddings de mpnet son los mismos).
+#
+# scikit-learn fijo en 1.5.2: es la version con la que se guardo
+# sbert_logistic.joblib (entrenamiento/exportar_servicio_e2.py).
+sentence-transformers==6.3.0
+scikit-learn==1.5.2
