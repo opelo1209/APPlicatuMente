@@ -304,7 +304,7 @@ def _resumen_mensual(cur: Any, id_estudiante: int, nombres: str | None, anio: in
         (id_estudiante, anio, mes, anio, mes),
     )
     diario = [dia_de_fila(f) for f in cur.fetchall()]
-    # Semana 12 (asesor): los días difíciles de los últimos 60 días pueden
+    # Semana 11 (asesor): los días difíciles de los últimos 60 días pueden
     # empezar antes del mes; también aquí se leen solo fecha y polaridad.
     cur.execute(
         """

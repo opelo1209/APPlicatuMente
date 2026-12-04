@@ -123,7 +123,7 @@ TEMA_DEPRESION = "depresion"
 TEMA_BIENESTAR = "bienestar"
 # Semana 6 (preguntas en prototipo18): «dame informacion sobre la muerte».
 TEMA_DUELO = "duelo"
-# Semana 12: ficha de acoso escolar entregada por la Dra. Gonzalez.
+# Semana 11: ficha de acoso escolar entregada por la Dra. Gonzalez.
 TEMA_ACOSO = "acoso"
 
 _TEMAS = (

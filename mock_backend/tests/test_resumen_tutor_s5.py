@@ -57,7 +57,7 @@ def test_de_la_fila_no_queda_el_texto():
     assert not hasattr(d, "texto") and not hasattr(d, "altisonantes")
 
 
-# Semana 12: el asesor aclaró que la regla de los 60 días es si 3 o más días
+# Semana 11: el asesor aclaró que la regla de los 60 días es si 3 o más días
 # registrados son difíciles dentro de esos 60 días, sin exigir que sean
 # consecutivos.
 
@@ -264,7 +264,7 @@ def test_estudiante_inexistente(cliente, admin):  # noqa: F811
 
 
 def test_el_tutor_recibe_la_sugerencia_con_tres_dificiles_en_la_ventana(cliente):  # noqa: F811
-    # Semana 12: tres días difíciles dentro de los últimos 60 días, aunque no
+    # Semana 11: tres días difíciles dentro de los últimos 60 días, aunque no
     # sean consecutivos y dos caigan fuera del mes resumido.
     estudiante = _crear_usuario("usuarios_estudiantes", "est_s9")
     padre = _crear_usuario("usuarios_padres", "tutor_s9")

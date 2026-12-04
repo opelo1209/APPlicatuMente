@@ -155,7 +155,7 @@ void main() {
     ).readAsStringSync();
     expect(
       fuente,
-      contains('Si has sentido por parte de alguna persona, novio o familiar'),
+      contains('Por parte de alguna persona, como tu novio o novia o un familiar'),
     );
   });
 

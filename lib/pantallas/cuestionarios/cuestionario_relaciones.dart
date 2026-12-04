@@ -449,7 +449,7 @@ class _CuestionarioRelacionesState extends State<CuestionarioRelaciones> {
                     children: [
                       Text(
                         pregunta['id'] == 'economico'
-                            ? 'Si has sentido por parte de alguna persona, novio o familiar, ¿has experimentado alguno de los siguientes puntos?'
+                            ? 'Por parte de alguna persona, como tu novio o novia o un familiar, ¿has vivido alguno de los siguientes puntos?'
                             : '¿Has experimentado alguno de los siguientes puntos?',
                         style: const TextStyle(
                           fontSize: 16,

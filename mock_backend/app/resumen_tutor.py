@@ -15,7 +15,7 @@ preguntas 6 y 7):
 Semana 9 (la Dra. aclaro la pregunta 6, 17 nov): «Cuando el alumno lleve 60
 dias reportando dias dificiles». Ya no es un porcentaje del mes.
 
-Semana 12 (aclaracion del asesor, 30 nov): la regla de los 60 dias es si 3 o
+Semana 11 (aclaracion del asesor, 30 nov): la regla de los 60 dias es si 3 o
 mas dias registrados son dificiles dentro de los ultimos 60 dias. No se exige
 que sean consecutivos; los dias buenos o regulares no borran los dificiles.
 
