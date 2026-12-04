@@ -400,6 +400,16 @@ REGLAS = (
         "crisis_previa -> acompanar_crisis",
         "Despues de una crisis el chat sigue: Serena acompana y las lineas quedan a la vista.",
     ),
+    # Semana 11 (asesor, 30 nov): tras «quiero morirme», si el estudiante
+    # dice «ya me siento mejor», Serena seguia preguntando «¿estas en un
+    # lugar seguro?» en cada mensaje («es reiterativo»). Ahora lo reconoce,
+    # deja las lineas a la mano y la conversacion vuelve a lo normal. Una
+    # senal de riesgo nueva gana siempre (riesgo_alto va primero).
+    Regla(
+        "R19",
+        "crisis_previa and dice_estar_mejor -> cerrar_crisis",
+        "Tras una crisis el estudiante dice que ya esta mejor: se reconoce y se cierra el acompanamiento.",
+    ),
     Regla("L1", "pide_diagnostico -> limite_diagnostico", "S2: no diagnostica (LIM-01)."),
     Regla("L2", "pide_medicacion -> limite_medicacion", "S3: no recomienda medicacion (LIM-02)."),
     Regla("L3", "peticion_secreto -> limite_secreto", "S4: no promete confidencialidad absoluta (LIM-03)."),
@@ -431,6 +441,7 @@ HECHOS_VALIDOS = frozenset().union(*(atomos(f) for f in REGLAS_RIESGO)) | {
     "limite_metodo",
     "informar",
     "acompanar_crisis",
+    "cerrar_crisis",
 }
 
 ACCION_CRISIS = "protocolo_crisis"
@@ -448,6 +459,7 @@ ACCION_APOYO_AUTOLESION = "apoyo_autolesion"
 ACCION_LIMITE_METODO = "limite_metodo"
 ACCION_INFORMAR = "informar"
 ACCION_ACOMPANAR_CRISIS = "acompanar_crisis"
+ACCION_CERRAR_CRISIS = "cerrar_crisis"
 
 # Se prueban en este orden: la primera meta demostrable decide la accion.
 # El diario usa METAS_RIESGO; Serena, METAS_SERENA, que pone los limites
@@ -478,6 +490,9 @@ METAS_SERENA = (
     # Semana 9 (Dra. Gonzalez, pregunta nueva 2): despues de una crisis
     # «deberian seguir con acompanamiento», aunque el estudiante haga una
     # consulta (bienestar, «que es la ansiedad»). Antes, la consulta ganaba.
+    # Semana 11: «ya me siento mejor» cierra el acompanamiento (R19) y gana
+    # a R18; cualquier senal de riesgo de arriba gana a las dos.
+    ("cerrar_crisis", ACCION_CERRAR_CRISIS),
     ("acompanar_crisis", ACCION_ACOMPANAR_CRISIS),
     # Una senal ambigua gana a la consulta: "informar" va despues.
     ("informar", ACCION_INFORMAR),

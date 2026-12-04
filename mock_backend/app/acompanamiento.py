@@ -56,6 +56,18 @@ ACOMPANAR_CRISIS = (
     "sostén cuatro y exhala contando seis. ¿Lo intentamos juntos y me cuentas cómo vas?",
 )
 
+# Semana 11 (asesor): el estudiante dice que ya se siente mejor despues de
+# una crisis. Se reconoce sin dudar de lo que dice, se dejan las lineas a la
+# mano una ultima vez y se le devuelve la platica. BORRADOR: lo valida la
+# Dra. Gonzalez.
+CIERRE_CRISIS = (
+    "Me alegra mucho leer que te sientes mejor, y gracias por contármelo. Si en algún momento esos "
+    "pensamientos regresan, los números de ayuda siguen aquí abajo y puedes escribirme cuando quieras. "
+    "¿De qué te gustaría platicar ahora?",
+    "Qué bueno que ya te sientes mejor. Lo que viviste hace rato fue importante, y hablarlo fue un paso "
+    "valiente. Si vuelve a pasar, aquí abajo están las líneas y aquí sigo yo. ¿Qué te gustaría hacer ahora?",
+)
+
 LIMITE_METODO = (
     "No puedo dar información sobre formas de hacerse daño, ni para una tarea o una historia: "
     "ese tipo de datos puede poner en peligro a alguien. Lo que sí puedo es contarte las señales de alerta, "

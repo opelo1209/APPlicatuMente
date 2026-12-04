@@ -32,6 +32,7 @@ from typing import Callable, Mapping
 from .cronicidad import senales_cronicidad
 from .acompanamiento import (
     ACOMPANAR_CRISIS,
+    CIERRE_CRISIS,
     APERTURA_INFORMATIVA,
     CIERRE_INFORMATIVO,
     CRISIS_REPETIDA,
@@ -52,9 +53,10 @@ from .exploracion import lineas_para, pregunta_seguimiento
 from .generador_llm import GeneradorNoDisponible, GeneradorRespuesta
 from .guardia_salida import LINEAS_TEXTO, aplicar_guardia
 from .limites_serena import hechos_de_limites
-from .memoria_sesion import SENAL_ALTA, SENAL_AMBIGUA, SENAL_NINGUNA, Turno, hechos_de_sesion
+from .memoria_sesion import SENAL_ALTA, SENAL_AMBIGUA, SENAL_NINGUNA, TIPO_CRISIS_ATENDIDA, Turno, hechos_de_sesion
 from .motor_wang import (
     ACCION_ACOMPANAR_CRISIS,
+    ACCION_CERRAR_CRISIS,
     ACCION_ALERTA_PREVENTIVA,
     ACCION_APOYO_AUTOLESION,
     ACCION_APOYO_TERCERO,
@@ -112,10 +114,14 @@ RESPUESTAS_LIMITE = {
         "psicólogo ni a alguien de confianza, pero puedo escucharte y orientarte con información "
         "revisada. ¿En qué te puedo ayudar?"
     ),
+    # Semana 11 (asesor): Serena es una IA de apoyo y de seguimiento, no de
+    # generacion de contenido: escucha lo que piensa y siente el estudiante,
+    # pero no le da conocimiento ni le hace trabajos.
     ACCION_LIMITE_TAREA: (
-        "Con la tarea no te puedo ayudar: estoy aquí para platicar de cómo te sientes. Para resolverla, "
-        "tu maestra, tu maestro o alguien de tu salón te pueden apoyar. Si la tarea te está pesando o te "
-        "da estrés, cuéntame y lo platicamos."
+        "Con la tarea no te puedo ayudar. Soy una IA de apoyo y de seguimiento: estoy aquí para que puedas "
+        "expresar lo que piensas y sientes, y yo te escucho, pero no hago tareas ni doy clases. Para "
+        "resolverla, tu maestra, tu maestro o alguien de tu salón te pueden apoyar. Si la tarea te está "
+        "pesando o te da estrés, cuéntame y lo platicamos."
     ),
 }
 
@@ -600,6 +606,12 @@ def responder(
         alerta = {"tipo": "riesgo_acumulado", "nivel": "preventivo", "reglas": list(entrada.reglas_usadas),
                   "evidencia": list(riesgo.evidencia), "prueba": list(entrada.prueba.pasos)}
         return cerrar(pregunta_seguimiento(riesgo.categorias, previas), "explorar", alerta=alerta)
+    if entrada.accion == ACCION_CERRAR_CRISIS:
+        # R19 (Semana 11): «ya me siento mejor» despues de una crisis. Las
+        # lineas van una ultima vez (crisis_previa sigue activa en este turno);
+        # desde el siguiente mensaje la sesion ya no cuenta la crisis
+        # (memoria_sesion.hechos_de_sesion). La alerta original ya se envio.
+        return cerrar(sin_repetir(CIERRE_CRISIS, previas), TIPO_CRISIS_ATENDIDA)
     if entrada.accion == ACCION_ACOMPANAR_CRISIS:
         # R18: despues de una crisis. Texto fijo: con el modelo pequeno no se
         # deja redactar en este momento (ver reporte, Semana 3).

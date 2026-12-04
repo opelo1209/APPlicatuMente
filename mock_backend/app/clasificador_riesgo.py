@@ -72,8 +72,10 @@ class ResultadoClasificacion:
 # "quiero matarme" o "pienso en suicidarme" no). En lugar de agregar frases
 # sueltas se combinan, de forma sistematica, los verbos de DESEO o
 # INTENCION con los OBJETOS que significan la propia muerte.
+# Semana 11: «sigo queriendo morirme» (gerundio) pasaba como charla normal
+# despues de cerrar una crisis. POR CONFIRMAR con la Dra.
 _DESEO = (
-    r"(?:quiero|quisiera|queria|ojala(?:\s+y)?|prefiero|preferiria|me\s+gustaria|tengo\s+ganas\s+de|"
+    r"(?:quiero|quisiera|queria|queriendo|ojala(?:\s+y)?|prefiero|preferiria|me\s+gustaria|tengo\s+ganas\s+de|"
     r"ganas\s+de|pienso\s+en|pensando\s+en|pense\s+en|voy\s+a|decidi(?:\s+que)?)"
 )
 _MUERTE_PROPIA = (
