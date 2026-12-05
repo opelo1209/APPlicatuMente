@@ -456,7 +456,7 @@ class _PrincipalState extends State<Principal>
 
   String get _crisisSubtitle {
     if (_progress['ansiedad_desbloqueado'] == true) {
-      return 'Ansiedad ya está desbloqueado según la base';
+      return 'Ansiedad ya está desbloqueado en la app';
     }
     return _perfilTipo == 'padre'
         ? "Revisa módulos y cuestionarios para padres"
@@ -855,7 +855,7 @@ class _PrincipalState extends State<Principal>
           imagePath: 'assets/imagenes/quetzal_4.png',
           title: _perfilTipo == 'padre'
               ? "Acompañamiento familiar"
-              : "¿Pensamientos suicidas?",
+              : "Guardianes de la Mente",
           subtitle: _crisisSubtitle,
           color: _isStudentProfile ? _studentAccentColor : const Color(0xFF66BB6A),
           onTap: () {
@@ -876,7 +876,7 @@ class _PrincipalState extends State<Principal>
           context,
           imagePath: 'assets/imagenes/quetzal_1.png',
           title: "Mis estudiantes",
-          subtitle: "Consulta estudiantes vinculados desde Postgres",
+          subtitle: "Consulta estudiantes vinculados desde el sistema",
           color: const Color(0xFFFB8C00),
           onTap: _showLinkedStudents,
         ),

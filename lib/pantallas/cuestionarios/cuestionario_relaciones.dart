@@ -447,9 +447,11 @@ class _CuestionarioRelacionesState extends State<CuestionarioRelaciones> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '¿Has experimentado alguno de los siguientes puntos?',
-                        style: TextStyle(
+                      Text(
+                        pregunta['id'] == 'economico'
+                            ? 'Por parte de alguna persona, como tu novio o novia o un familiar, ¿has vivido alguno de los siguientes puntos?'
+                            : '¿Has experimentado alguno de los siguientes puntos?',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),

@@ -83,8 +83,7 @@ class DiarioCrisisPantalla extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Por tu seguridad, vamos a avisar al equipo de apoyo para que alguien te acompañe. '
-                      'Esta conversación se pausó.',
+                      'Por tu seguridad, vamos a avisar al equipo de apoyo para que alguien te acompañe.',
                       style: TextStyle(height: 1.35, color: c.texto),
                     ),
                   ),

@@ -48,6 +48,14 @@ _EMOCION = {
 
 MAX_CARACTERES = 2000  # el modelo trunca a 128 tokens; se avisa en el reporte
 
+# Umbrales por omision del modelo de produccion. Cada resultado puede traer
+# los suyos: un ensamble que promedia probabilidades cambia la escala y debe
+# recalibrarse sin tocar las reglas del diario ni de Serena.
+UMBRAL_CONFIANZA_POR_OMISION = 0.6
+UMBRAL_SEGUNDA_EVALUACION_POR_OMISION = 0.9
+UMBRAL_CLARAMENTE_NEGATIVO_POR_OMISION = 0.6
+UMBRAL_CLARAMENTE_POSITIVO_POR_OMISION = 0.85
+
 
 class AnalizadorNoDisponible(RuntimeError):
     """El modelo no esta instalado o no cargo. El diario debe seguir
@@ -60,6 +68,10 @@ class ResultadoSentimiento:
     probabilidades_polaridad: tuple[tuple[str, float], ...]
     emociones: tuple[tuple[str, float], ...]  # ordenadas de mayor a menor
     modelo: str
+    umbral_confianza: float = UMBRAL_CONFIANZA_POR_OMISION
+    umbral_segunda_evaluacion: float = UMBRAL_SEGUNDA_EVALUACION_POR_OMISION
+    umbral_claramente_negativo: float = UMBRAL_CLARAMENTE_NEGATIVO_POR_OMISION
+    umbral_claramente_positivo: float = UMBRAL_CLARAMENTE_POSITIVO_POR_OMISION
 
     def probabilidad(self, polaridad: str) -> float:
         return dict(self.probabilidades_polaridad).get(polaridad, 0.0)

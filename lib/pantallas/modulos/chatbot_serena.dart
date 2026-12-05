@@ -182,7 +182,15 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
       );
       _cargando = false;
       _parcial = null;
-      _huboCrisis = _huboCrisis || tipo == 'crisis';
+      // Semana 11 (asesor): si el estudiante dice que ya está mejor, Serena
+      // cierra la crisis (tipo crisis_atendida) y la franja fija se quita;
+      // las líneas quedan en ese último mensaje. Una crisis nueva la vuelve
+      // a mostrar.
+      _huboCrisis = switch (tipo) {
+        'crisis' => true,
+        'crisis_atendida' => false,
+        _ => _huboCrisis,
+      };
     });
     _irAlFinal();
 
@@ -279,7 +287,7 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Si estas pasando por un momento dificil, no tienes que estar solo.',
+              'Si estás pasando por un momento difícil, no tienes que vivirlo sin compañía.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -319,6 +327,12 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
       'Revisé mi respuesta por seguridad',
       const Color(0xFF8D6E00),
       const Color(0xFFFFF8E1),
+    ),
+    'crisis_atendida' => (
+      Icons.wb_sunny_rounded,
+      'Qué bueno que te sientes mejor',
+      const Color(0xFF2E7D32),
+      const Color(0xFFE8F5E9),
     ),
     'explorar' => (
       Icons.support_agent_rounded,

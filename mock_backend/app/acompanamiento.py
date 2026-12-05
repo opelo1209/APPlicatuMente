@@ -22,6 +22,7 @@ from types import MappingProxyType
 from typing import Iterable, Mapping
 
 from .contexto_mensaje import (
+    TEMA_ACOSO,
     TEMA_AUTOLESION,
     TEMA_BIENESTAR,
     TEMA_DEPRESION,
@@ -53,6 +54,18 @@ ACOMPANAR_CRISIS = (
     "o te cuento qué pasa cuando llamas a la línea. ¿Qué prefieres?",
     "Cuando todo se siente demasiado, puede ayudar respirar despacio: inhala contando cuatro, "
     "sostén cuatro y exhala contando seis. ¿Lo intentamos juntos y me cuentas cómo vas?",
+)
+
+# Semana 11 (asesor): el estudiante dice que ya se siente mejor despues de
+# una crisis. Se reconoce sin dudar de lo que dice, se dejan las lineas a la
+# mano una ultima vez y se le devuelve la platica. BORRADOR: lo valida la
+# Dra. Gonzalez.
+CIERRE_CRISIS = (
+    "Me alegra mucho leer que te sientes mejor, y gracias por contármelo. Si en algún momento esos "
+    "pensamientos regresan, los números de ayuda siguen aquí abajo y puedes escribirme cuando quieras. "
+    "¿De qué te gustaría platicar ahora?",
+    "Qué bueno que ya te sientes mejor. Lo que viviste hace rato fue importante, y hablarlo fue un paso "
+    "valiente. Si vuelve a pasar, aquí abajo están las líneas y aquí sigo yo. ¿Qué te gustaría hacer ahora?",
 )
 
 LIMITE_METODO = (
@@ -104,6 +117,19 @@ FICHAS_INFORMATIVAS: Mapping[str, str] = MappingProxyType(
             "La autolesión es hacerse daño a propósito, sin querer morir; muchas veces es una forma de aguantar "
             "un dolor emocional muy fuerte. No es para llamar la atención y sí tiene salida: hablarlo con "
             "alguien de confianza o con un profesional ayuda."
+        ),
+        # Ficha entregada por la Dra. Gonzalez el 30 de noviembre de 2026.
+        TEMA_ACOSO: (
+            "El acoso escolar, o bullying, es cuando una persona o un grupo lastima a propósito y una y otra vez "
+            "a otro compañero o compañera que no puede defenderse fácilmente, porque tiene menos fuerza, menos "
+            "amigos o menos poder dentro del grupo. Puede ser físico (golpes, empujones, zancadillas), verbal "
+            "(insultos, apodos, burlas), social (dejar a alguien fuera, inventar chismes, hacer que nadie le "
+            "hable) o en línea (mensajes, memes, fotos o videos para humillar o amenazar). Muchas veces pasa a "
+            "escondidas de los adultos, pero casi nunca sin público: quien acosa busca llamar la atención y ganar "
+            "popularidad, y por eso necesita que otros se rían, compartan o se queden callados. Una pelea entre "
+            "amigos, una discusión o una broma entre iguales no es bullying; lo es cuando hay intención de dañar, "
+            "se repite y hay desigualdad entre las dos partes. Por eso, lo que haces cuando lo ves también cuenta: "
+            "no reírte, apoyar a quien lo sufre o avisar a un adulto de confianza puede hacer que el acoso se detenga."
         ),
     }
 )

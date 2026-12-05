@@ -28,6 +28,8 @@ TURNOS_RACHA = 3  # turnos negativos seguidos (contando el actual) para R10
 SENAL_ALTA = "alta"
 SENAL_AMBIGUA = "ambigua"
 SENAL_NINGUNA = "ninguna"
+# Semana 11: tipo de la respuesta con la que Serena cierra una crisis (R19).
+TIPO_CRISIS_ATENDIDA = "crisis_atendida"
 
 
 @dataclass(frozen=True)
@@ -115,7 +117,15 @@ def hechos_de_sesion(turnos: tuple[Turno, ...]) -> frozenset[str]:
 
     Una crisis previa cuenta tambien como senal previa: si la conversacion
     sigue despues de la pausa, el contexto no se olvida.
+
+    Semana 11 (asesor): si el estudiante dijo que ya estaba mejor y Serena
+    cerro la crisis (tipo TIPO_CRISIS_ATENDIDA), solo cuentan los turnos
+    posteriores; si no, el acompanamiento y las senales previas se repetian
+    en cada mensaje. Una senal nueva despues del cierre vuelve a contar.
     """
+    cierres = [i for i, t in enumerate(turnos) if t.tipo == TIPO_CRISIS_ATENDIDA]
+    if cierres:
+        turnos = turnos[cierres[-1] + 1 :]
     con_senal = sum(1 for t in turnos if t.senal in (SENAL_AMBIGUA, SENAL_ALTA))
     hechos = set()
     if con_senal >= 1:

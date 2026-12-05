@@ -13,10 +13,11 @@ preguntas 6 y 7):
   - (Semana 8) sugeria platicar desde el 60 % de dias dificiles del mes.
 
 Semana 9 (la Dra. aclaro la pregunta 6, 17 nov): «Cuando el alumno lleve 60
-dias reportando dias dificiles». Ya no es un porcentaje del mes: se sugiere
-platicar cuando las entradas mas recientes del diario son todas dificiles y
-esa racha abarca al menos 60 dias de calendario hasta el fin del mes. Los
-dias sin entrada no rompen la racha; un dia regular o bueno, si.
+dias reportando dias dificiles». Ya no es un porcentaje del mes.
+
+Semana 11 (aclaracion del asesor, 30 nov): la regla de los 60 dias es si 3 o
+mas dias registrados son dificiles dentro de los ultimos 60 dias. No se exige
+que sean consecutivos; los dias buenos o regulares no borran los dificiles.
 
 Cada frase sale de una plantilla, no de un modelo, asi que no inventa nada.
 """
@@ -30,7 +31,8 @@ from typing import Mapping, Sequence
 
 from .emociones_catalogo import POLARIDAD_NEGATIVA, POLARIDAD_NEUTRA, POLARIDAD_POSITIVA
 
-DIAS_DIFICILES_PARA_PLATICAR = 60
+DIAS_VENTANA_PARA_PLATICAR = 60
+DIAS_DIFICILES_PARA_PLATICAR = 3
 
 _MESES = (
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -76,16 +78,21 @@ def _plural(n: int, singular: str, plural: str) -> str:
     return f"{n} {singular if n == 1 else plural}"
 
 
-def dias_dificiles_seguidos(historial: Sequence[DiaDiario], hasta: date) -> int:
-    """Dias de calendario que lleva registrando solo dias dificiles, contados
-    hasta `hasta`. Cero si la ultima entrada (hasta esa fecha) no fue dificil."""
-    previas = sorted((d for d in historial if d.fecha <= hasta), key=lambda d: d.fecha)
-    inicio = None
-    for d in reversed(previas):
-        if d.polaridad != POLARIDAD_NEGATIVA:
-            break
-        inicio = d.fecha
-    return 0 if inicio is None else (hasta - inicio).days + 1
+def dias_dificiles_en_ventana(
+    historial: Sequence[DiaDiario],
+    hasta: date,
+    ventana: int = DIAS_VENTANA_PARA_PLATICAR,
+) -> int:
+    """Dias distintos con polaridad negativa dentro de los ultimos `ventana`
+    dias, contados hasta `hasta`."""
+    inicio = hasta - timedelta(days=ventana - 1)
+    return len(
+        {
+            d.fecha
+            for d in historial
+            if d.polaridad == POLARIDAD_NEGATIVA and inicio <= d.fecha <= hasta
+        }
+    )
 
 
 def fin_de_mes(anio: int, mes: int) -> date:
@@ -97,11 +104,11 @@ def resumir_diario(
     dias: Sequence[DiaDiario],
     nombre: str = "su hijo o hija",
     periodo: str = "este mes",
-    dificiles_seguidos: int = 0,
+    dificiles_en_ventana: int = 0,
 ) -> ResumenTutor:
     """`periodo` completa la frase «En {periodo} ...», por ejemplo
-    «octubre de 2026». `dificiles_seguidos` sale de dias_dificiles_seguidos()
-    con el historial del diario hasta el fin del mes."""
+    «octubre de 2026». `dificiles_en_ventana` sale de
+    dias_dificiles_en_ventana() con el historial hasta el fin del mes."""
     conteo = Counter(d.polaridad for d in dias)
     pos, neu, neg = conteo[POLARIDAD_POSITIVA], conteo[POLARIDAD_NEUTRA], conteo[POLARIDAD_NEGATIVA]
     total = len(dias)
@@ -117,9 +124,10 @@ def resumir_diario(
         f"{_plural(pos, 'bueno', 'buenos')}, {_plural(neu, 'regular', 'regulares')} y "
         f"{_plural(neg, 'difícil', 'difíciles')}.",
     ]
-    if dificiles_seguidos >= DIAS_DIFICILES_PARA_PLATICAR:
+    if dificiles_en_ventana >= DIAS_DIFICILES_PARA_PLATICAR:
         frases.append(
-            f"Desde hace {dificiles_seguidos} días, los días que registra son difíciles. "
+            f"En los últimos {DIAS_VENTANA_PARA_PLATICAR} días, {nombre} registró "
+            f"{_plural(dificiles_en_ventana, 'día difícil', 'días difíciles')}. "
             "Le sugerimos buscar un momento tranquilo para platicar y escuchar sin juzgar."
         )
     frases.append("Este resumen no incluye lo que escribió: solo cómo dijo sentirse.")

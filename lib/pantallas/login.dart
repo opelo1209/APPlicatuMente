@@ -223,7 +223,7 @@ class _LoginState extends State<Login> {
         return;
       }
 
-      // 3. Verificar en Postgres temporal si completó el cuestionario
+      // 3. Verificar en la base temporal si completó el cuestionario
       final sessionData = sessionResult['data'];
       final String perfilTipo = sessionData is Map
           ? sessionData['perfil_tipo']?.toString() ?? 'estudiante'

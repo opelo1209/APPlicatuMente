@@ -3,6 +3,7 @@
 // cambian de texto, así que ya no hay retirados.
 import 'dart:io';
 
+import 'package:aptm/pantallas/juegos/tutorial/tutor_definitions.dart';
 import 'package:aptm/pantallas/modulos/modulo_autolesiones.dart';
 import 'package:aptm/pantallas/modulos/modulo_suicidio.dart';
 import 'package:aptm/pantallas/modulos/teen_info_carousel.dart';
@@ -123,6 +124,98 @@ void main() {
         r"'Prueba algo más seguro:\n\n• Pide ayuda profesional si vuelve a "
         r"pasar.\n• Habla con alguien de confianza.",
       ),
+    );
+  });
+
+  test('el módulo de crisis se llama Guardianes de la Mente', () {
+    for (final archivo in [
+      'lib/pantallas/principal.dart',
+      'lib/pantallas/modulos/modulo_suicidio.dart',
+      'lib/pantallas/modulos/selector_modulo_crisis.dart',
+    ]) {
+      final fuente = File(archivo).readAsStringSync();
+      expect(fuente, contains('Guardianes de la Mente'), reason: archivo);
+      expect(fuente, isNot(contains('Pensamientos suicidas')), reason: archivo);
+    }
+  });
+
+  test('la evaluación usa el texto aprobado para el estudiante', () {
+    final fuente = _fuente('modulo_suicidio.dart');
+    expect(fuente, contains('Nos interesa cómo te has sentido últimamente.'));
+    expect(fuente, contains('Nos gustaría que respondieras estas preguntas.'));
+    expect(
+      fuente,
+      isNot(contains('Esta sección integra la evaluación de depresión')),
+    );
+  });
+
+  test('el abuso económico aclara quién puede ejercerlo', () {
+    final fuente = File(
+      'lib/pantallas/cuestionarios/cuestionario_relaciones.dart',
+    ).readAsStringSync();
+    expect(
+      fuente,
+      contains('Por parte de alguna persona, como tu novio o novia o un familiar'),
+    );
+  });
+
+  test('no quedan textos técnicos visibles en la interfaz', () {
+    for (final archivo in [
+      'lib/pantallas/principal.dart',
+      'lib/pantallas/modulos/selector_modulo_crisis.dart',
+      'lib/pantallas/admin/editor_cuestionarios_admin.dart',
+    ]) {
+      expect(
+        File(archivo).readAsStringSync(),
+        isNot(contains('Postgres')),
+        reason: archivo,
+      );
+    }
+    expect(
+      File('lib/pantallas/principal.dart').readAsStringSync(),
+      isNot(contains('según la base')),
+    );
+  });
+
+  test('el aviso de crisis de Serena lleva acentos y no supone género', () {
+    final fuente = _fuente('chatbot_serena.dart');
+    expect(
+      fuente,
+      contains(
+        'Si estás pasando por un momento difícil, no tienes que vivirlo sin compañía.',
+      ),
+    );
+    expect(fuente, isNot(contains('no tienes que estar solo')));
+  });
+
+  test('el ejercicio de respiración usa «tú»', () {
+    final fuente = _fuente('ejercicio_respiracion.dart');
+    for (final texto in [
+      'Respira un minuto',
+      'Inhala lentamente',
+      'Mantén el aire',
+      'Exhala con calma',
+      'Espera sin aire',
+    ]) {
+      expect(fuente, contains(texto), reason: texto);
+    }
+    for (final texto in ['Respirá', 'Inhalá', 'Mantené', 'Exhalá', 'Esperá']) {
+      expect(fuente, isNot(contains(texto)), reason: texto);
+    }
+  });
+
+  test('el tutorial del juego usa la vida real (20 HP)', () {
+    final textos = createTutorialSteps()
+        .expand((paso) => [paso.instruction, paso.detail])
+        .join('\n');
+    expect(textos, contains('20 HP (vida)'));
+    expect(textos, isNot(contains('25 HP')));
+  });
+
+  test('la crisis del diario no reutiliza el texto del chat', () {
+    expect(
+      File('lib/pantallas/diario/diario_crisis.dart').readAsStringSync(),
+      isNot(contains('Esta conversación se pausó')),
     );
   });
 }

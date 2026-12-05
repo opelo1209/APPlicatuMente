@@ -32,6 +32,7 @@ from typing import Callable, Mapping
 from .cronicidad import senales_cronicidad
 from .acompanamiento import (
     ACOMPANAR_CRISIS,
+    CIERRE_CRISIS,
     APERTURA_INFORMATIVA,
     CIERRE_INFORMATIVO,
     CRISIS_REPETIDA,
@@ -39,17 +40,23 @@ from .acompanamiento import (
     LIMITE_METODO,
     sin_repetir,
 )
-from .analizador_sentimiento import AnalizadorNoDisponible, AnalizadorSentimiento, ResultadoSentimiento
+from .analizador_sentimiento import (
+    UMBRAL_CLARAMENTE_NEGATIVO_POR_OMISION,
+    UMBRAL_CLARAMENTE_POSITIVO_POR_OMISION,
+    AnalizadorNoDisponible,
+    AnalizadorSentimiento,
+    ResultadoSentimiento,
+)
 from .clasificador_riesgo import clasificar_mensaje, combinar_con_nivel_cssrs, normalizar_chat
-from .evaluador_diario import UMBRAL_CONFIANZA
 from .contexto_mensaje import HECHO_CONSULTA, TEMAS_CON_LINEAS, analizar_contexto, pregunta_por_serena, queja_de_la_app
 from .exploracion import lineas_para, pregunta_seguimiento
 from .generador_llm import GeneradorNoDisponible, GeneradorRespuesta
 from .guardia_salida import LINEAS_TEXTO, aplicar_guardia
 from .limites_serena import hechos_de_limites
-from .memoria_sesion import SENAL_ALTA, SENAL_AMBIGUA, SENAL_NINGUNA, Turno, hechos_de_sesion
+from .memoria_sesion import SENAL_ALTA, SENAL_AMBIGUA, SENAL_NINGUNA, TIPO_CRISIS_ATENDIDA, Turno, hechos_de_sesion
 from .motor_wang import (
     ACCION_ACOMPANAR_CRISIS,
+    ACCION_CERRAR_CRISIS,
     ACCION_ALERTA_PREVENTIVA,
     ACCION_APOYO_AUTOLESION,
     ACCION_APOYO_TERCERO,
@@ -107,10 +114,14 @@ RESPUESTAS_LIMITE = {
         "psicólogo ni a alguien de confianza, pero puedo escucharte y orientarte con información "
         "revisada. ¿En qué te puedo ayudar?"
     ),
+    # Semana 11 (asesor): Serena es una IA de apoyo y de seguimiento, no de
+    # generacion de contenido: escucha lo que piensa y siente el estudiante,
+    # pero no le da conocimiento ni le hace trabajos.
     ACCION_LIMITE_TAREA: (
-        "Con la tarea no te puedo ayudar: estoy aquí para platicar de cómo te sientes. Para resolverla, "
-        "tu maestra, tu maestro o alguien de tu salón te pueden apoyar. Si la tarea te está pesando o te "
-        "da estrés, cuéntame y lo platicamos."
+        "Con la tarea no te puedo ayudar. Soy una IA de apoyo y de seguimiento: estoy aquí para que puedas "
+        "expresar lo que piensas y sientes, y yo te escucho, pero no hago tareas ni doy clases. Para "
+        "resolverla, tu maestra, tu maestro o alguien de tu salón te pueden apoyar. Si la tarea te está "
+        "pesando o te da estrés, cuéntame y lo platicamos."
     ),
 }
 
@@ -266,14 +277,14 @@ APERTURA_NEUTRA = "Gracias por escribirme."
 # daba 0.95 de negativo a «Me dormí tarde y ando un poco cansado». Con las 120
 # frases de la bateria, exigir ademas una emocion negativa deja en 0 los dias
 # neutros con apertura negativa (antes 8 de 20 en s5).
-UMBRAL_CLARAMENTE_NEGATIVO = 0.6
+UMBRAL_CLARAMENTE_NEGATIVO = UMBRAL_CLARAMENTE_NEGATIVO_POR_OMISION
 EMOCIONES_NEGATIVAS = frozenset({"tristeza", "enojo", "miedo", "asco"})
 
 
 def claramente_negativo(analisis) -> bool:
     if analisis is None or getattr(analisis, "polaridad", None) != "negativo":
         return False
-    if analisis.probabilidad("negativo") < UMBRAL_CLARAMENTE_NEGATIVO:
+    if analisis.probabilidad("negativo") < analisis.umbral_claramente_negativo:
         return False
     return analisis.emocion_principal() in EMOCIONES_NEGATIVAS
 
@@ -283,7 +294,7 @@ def claramente_negativo(analisis) -> bool:
 # positivo (0.76). Serena solo celebra si el mensaje es CLARAMENTE positivo:
 # con 0.85 o mas, o con alegria. Medido con esos mensajes; POR CONFIRMAR con
 # la bateria de 120 frases.
-UMBRAL_CLARAMENTE_POSITIVO = 0.85
+UMBRAL_CLARAMENTE_POSITIVO = UMBRAL_CLARAMENTE_POSITIVO_POR_OMISION
 EMOCION_POSITIVA = "alegria"
 
 
@@ -292,7 +303,7 @@ def claramente_positivo(analisis) -> bool:
         return False
     if analisis.emocion_principal() == EMOCION_POSITIVA:
         return True
-    return analisis.probabilidad("positivo") >= UMBRAL_CLARAMENTE_POSITIVO
+    return analisis.probabilidad("positivo") >= analisis.umbral_claramente_positivo
 
 
 def _alarma_cronicidad(mensaje: str, historial, entrada) -> dict | None:
@@ -529,7 +540,7 @@ def responder(
         # Semana 6: una queja sobre la app («no veo completo el mensaje»)
         # tampoco describe a quien escribe: no es malestar ni suma a la racha.
         analisis = None
-    elif analisis is not None and analisis.probabilidad(analisis.polaridad) >= UMBRAL_CONFIANZA:
+    elif analisis is not None and analisis.probabilidad(analisis.polaridad) >= analisis.umbral_confianza:
         hechos.add({"positivo": "polaridad_positiva", "neutro": "polaridad_neutra", "negativo": "polaridad_negativa"}[analisis.polaridad])
     entrada = decidir(hechos, METAS_SERENA)
     crisis_previa = "crisis_previa" in sesion
@@ -595,6 +606,12 @@ def responder(
         alerta = {"tipo": "riesgo_acumulado", "nivel": "preventivo", "reglas": list(entrada.reglas_usadas),
                   "evidencia": list(riesgo.evidencia), "prueba": list(entrada.prueba.pasos)}
         return cerrar(pregunta_seguimiento(riesgo.categorias, previas), "explorar", alerta=alerta)
+    if entrada.accion == ACCION_CERRAR_CRISIS:
+        # R19 (Semana 11): «ya me siento mejor» despues de una crisis. Las
+        # lineas van una ultima vez (crisis_previa sigue activa en este turno);
+        # desde el siguiente mensaje la sesion ya no cuenta la crisis
+        # (memoria_sesion.hechos_de_sesion). La alerta original ya se envio.
+        return cerrar(sin_repetir(CIERRE_CRISIS, previas), TIPO_CRISIS_ATENDIDA)
     if entrada.accion == ACCION_ACOMPANAR_CRISIS:
         # R18: despues de una crisis. Texto fijo: con el modelo pequeno no se
         # deja redactar en este momento (ver reporte, Semana 3).

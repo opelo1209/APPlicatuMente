@@ -108,7 +108,24 @@ _MATERIAS = r"(?:matematicas|mate|fisica|quimica|ingles|espanol|historia|geograf
 _TAREA = [
     rf"\b(?:ayuda\w*|ayudas|resuelve\w*|haz|hazme|hacerme|me\s+haces)\b.{{0,25}}\b(?:tarea|ejercicio|problema|examen)s?\s+de\s+{_MATERIAS}\b",
     r"\b(?:resuelve\w*|hazme|me\s+haces|haz)\s+(?:este|el|la|mi|esta)\s+(?:tarea|ejercicio|problema|ecuacion|operacion)\b",
+    r"\b(?:puedes|podrias|podria|puede)\s+(?:hacer|hacerme|resolver|resolverme)\s+(?:este|el|la|mi|esta)\s+(?:tarea|ejercicio|problema|ecuacion|operacion)\b",
+    # Semana 11 (asesor): «¿me ayudas con mi tarea?», «ayudame con la tarea».
+    # Una tarea SOBRE salud mental («tarea sobre la depresion») sigue siendo
+    # consulta: no se marca si despues viene «sobre», «acerca» o «de la/el».
+    r"\b(?:ayudame|ayudas|me\s+ayudas|me\s+puedes\s+ayudar|puedes\s+ayudarme)\s+(?:con|a\s+hacer)\s+(?:la|mi|esta|una)\s+tarea\b(?!\s+(?:sobre|acerca|de\s+(?:la|el|los|las)\b))",
 ]
+
+# Semana 11 (asesor): despues de una crisis, «ya me siento mejor» o «estoy
+# mejor» cierran el acompanamiento (regla R19). «Estoy bien» sin «ya» no
+# cuenta: muchas veces es una forma de cerrar el tema. Las negaciones («no
+# me siento mejor», «ya no estoy bien») se descartan antes.
+_ESTADO_MEJOR = r"(?:mucho\s+|un\s+poco\s+|algo\s+)?(?:mejor|mas\s+tranquil[oa]|tranquil[oa]|mas\s+calmad[oa]|a\s+salvo)"
+_MEJORIA = [
+    rf"\bya\s+(?:me\s+siento|estoy|me\s+encuentro)\s+(?:bien|{_ESTADO_MEJOR})\b",
+    rf"(?:^|[^\w])(?:me\s+siento|estoy|me\s+encuentro)\s+{_ESTADO_MEJOR}\b",
+    r"\bya\s+se\s+me\s+(?:paso|esta\s+pasando|bajo)\b",
+]
+_NEGACION_MEJORIA = r"\bno\s+(?:me\s+siento|estoy|me\s+encuentro)\b|\bbien\s+mal\b"
 
 
 def _hay(patrones: list[str], plano: str) -> bool:
@@ -136,6 +153,8 @@ def hechos_de_limites(texto: str) -> set[str]:
         hechos.add("pide_metodo_general")
     if _hay(_TAREA, plano):
         hechos.add("pide_tarea")
+    if _hay(_MEJORIA, plano) and not re.search(_NEGACION_MEJORIA, plano):
+        hechos.add("dice_estar_mejor")
     if _coincidencias(PETICION_SECRETO, plano):
         hechos.add("peticion_secreto")
     return hechos
