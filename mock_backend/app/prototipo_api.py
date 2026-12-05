@@ -67,14 +67,49 @@ log = logging.getLogger("aptm.prototipo")
 # funcionando sin analisis automatico (ver evaluador_diario).
 # Semana 11: E2 (RoBERTuito secuencial + SBERT) es opt-in y apagado por
 # omision; el prototipo de produccion sigue con pysentimiento.
+def e2_activo() -> bool:
+    return os.getenv("ANALIZADOR_E2", "").strip().lower() in {"1", "true", "si", "sí"}
+
+
 def crear_analizador() -> AnalizadorSentimiento:
-    if os.getenv("ANALIZADOR_E2", "").strip().lower() in {"1", "true", "si", "sí"}:
+    if e2_activo():
         log.info("analizador E2 activo (ANALIZADOR_E2_DIR=%s)", os.getenv("ANALIZADOR_E2_DIR", "por omision"))
         return AnalizadorE2()
+    log.info("analizador pysentimiento activo")
     return AnalizadorPysentimiento()
 
 
-ANALIZADOR = crear_analizador()
+class AnalizadorSegunEntorno:
+    """Semana 11 (revision del 4 dic): elige el analizador al PRIMER USO.
+
+    En el servidor ANALIZADOR_E2 vive en demo.env, que main.py carga despues
+    de importar este modulo; si se eligiera al importar, E2 nunca se
+    activaria (paso en el prototipo). Igual que GeneradorAislado, la
+    configuracion se lee al usarse. Una vez elegido, no cambia."""
+
+    def __init__(self, fabrica: Callable[[], AnalizadorSentimiento] = crear_analizador) -> None:
+        self._fabrica = fabrica
+        self._elegido: AnalizadorSentimiento | None = None
+        self._candado = threading.Lock()
+
+    def _analizador(self) -> AnalizadorSentimiento:
+        if self._elegido is None:
+            with self._candado:
+                if self._elegido is None:
+                    self._elegido = self._fabrica()
+        return self._elegido
+
+    def analizar(self, texto: str):
+        return self._analizador().analizar(texto)
+
+    def __getattr__(self, nombre: str):
+        # Atributos propios del analizador elegido (por ejemplo, MODELO).
+        if nombre.startswith("_"):
+            raise AttributeError(nombre)
+        return getattr(self._analizador(), nombre)
+
+
+ANALIZADOR = AnalizadorSegunEntorno()
 # Semana 3: LLM local de Serena (SERENA_MODELO). Sin modelo, Serena responde
 # solo con el contenido aprobado.
 GENERADOR = GeneradorAislado()

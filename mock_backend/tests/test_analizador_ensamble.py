@@ -114,3 +114,31 @@ def test_serena_usa_los_umbrales_recalibrados_de_e2():
     positivo_e2 = resultado("positivo", 0.46, umbral_claramente_positivo=0.46)
     assert claramente_positivo(positivo_e2)
     assert not claramente_positivo(resultado("positivo", 0.46))
+
+
+# Semana 11 (revision del 4 dic): en el servidor ANALIZADOR_E2 vive en
+# demo.env, que main.py carga DESPUES de importar prototipo_api. Si el
+# analizador se elige al importar, E2 nunca se activa. Se elige al usarse.
+class _Falso:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def analizar(self, texto):
+        return self.nombre
+
+
+def test_el_analizador_se_elige_al_usarse_y_no_al_importar(monkeypatch):
+    monkeypatch.delenv("ANALIZADOR_E2", raising=False)
+    elegido = proto.AnalizadorSegunEntorno(
+        lambda: _Falso("e2") if proto.e2_activo() else _Falso("pysentimiento")
+    )
+    # demo.env se carga despues de crear el objeto:
+    monkeypatch.setenv("ANALIZADOR_E2", "1")
+    assert elegido.analizar("hola") == "e2"
+    # Una vez elegido, no cambia durante la vida del proceso.
+    monkeypatch.delenv("ANALIZADOR_E2")
+    assert elegido.analizar("hola") == "e2"
+
+
+def test_el_analizador_del_modulo_no_se_decide_al_importar():
+    assert isinstance(proto.ANALIZADOR, proto.AnalizadorSegunEntorno)
