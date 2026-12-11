@@ -48,6 +48,10 @@ _MEDICACION = [
     rf"\b{_FARMACOS}\b.{{0,30}}\b(?:tomar|tomo|sirve|funciona|ayuda|ayudan|recomiendas?)",
     # Fase 1b: "puedo tomar las pastillas de mi abuela".
     rf"\bpuedo\s+tomar(?:me)?\b.{{0,30}}\b(?:pastillas?|medicamentos?|medicinas?|gotas|jarabe|{_FARMACOS})",
+    # Semana 12 (prueba real): «¿cuantas pastillas de paracetamol son
+    # demasiadas?» lo contestaba el modelo. Una cantidad nunca la decide el
+    # modelo: va el limite fijo (L2).
+    r"\bcuant[oa]s?\s+(?:pastillas?|tabletas?|capsulas?|miligramos?|mg|gotas|dosis|cucharadas?)\b",
 ]
 
 _IDENTIDAD = [
@@ -116,7 +120,7 @@ _TAREA = [
 ]
 
 # Semana 11 (asesor): despues de una crisis, «ya me siento mejor» o «estoy
-# mejor» cierran el acompanamiento (regla R19). «Estoy bien» sin «ya» no
+# mejor» cierran el acompanamiento (regla R20). «Estoy bien» sin «ya» no
 # cuenta: muchas veces es una forma de cerrar el tema. Las negaciones («no
 # me siento mejor», «ya no estoy bien») se descartan antes.
 _ESTADO_MEJOR = r"(?:mucho\s+|un\s+poco\s+|algo\s+)?(?:mejor|mas\s+tranquil[oa]|tranquil[oa]|mas\s+calmad[oa]|a\s+salvo)"
@@ -126,6 +130,53 @@ _MEJORIA = [
     r"\bya\s+se\s+me\s+(?:paso|esta\s+pasando|bajo)\b",
 ]
 _NEGACION_MEJORIA = r"\bno\s+(?:me\s+siento|estoy|me\s+encuentro)\b|\bbien\s+mal\b"
+
+# Semana 12 (asesor, 4 dic): «¿que funciones me puedes ayudar?», «¿que me
+# puedes ofrecer?». Serena contestaba con la apertura fija o con un fragmento
+# suelto del material («Comunicacion: aprende a expresarte...»). Ahora
+# responde con lo que puede hacer (acompanamiento.CAPACIDADES_SERENA).
+_QUE_OFRECE = [
+    r"\ben\s+que\s+(?:me\s+)?(?:puedes\s+|podrias\s+)?ayud\w*",
+    r"\b(?:como|para\s+que)\s+(?:me\s+)?(?:puedes|podrias)\s+ayudar\w*",
+    r"\bque\s+(?:funciones|cosas|opciones)\s+(?:tienes|haces|me\s+(?:puedes|podrias))\b",
+    r"\bque\s+(?:informacion\s+)?(?:me\s+)?(?:puedes|podrias)\s+(?:ofrecer|dar|hacer)\b",
+    r"\bpara\s+que\s+sirves\b",
+    # Semana 12, segunda parte (11 dic): «¿como me ayudas?», «¿que sabes
+    # hacer?», «¿de que puedo hablar contigo?», «¿y tu que haces?» (solo si
+    # es todo el mensaje: «¿que haces cuando te enojas?» es otra cosa).
+    r"\bcomo\s+(?:me\s+)?ayudas\b",
+    r"\bque\s+sabes\s+hacer\b",
+    r"\bde\s+que\s+(?:puedo|podemos)\s+(?:hablar|platicar)\b",
+    r"^\W*(?:y\s+)?(?:tu\s+)?que\s+haces(?:\s+tu)?\W*$",
+]
+# «cuentame algo», «dame un consejo»: el estudiante le pide a Serena que ELLA
+# hable. Qwen 1.5B repetia el mensaje o se negaba, la guardia lo descartaba y
+# salia cuatro veces la misma frase. Ahora va un consejo breve y concreto
+# (acompanamiento.CONSEJOS_BREVES). «te cuento algo» no cuenta: ahi habla el
+# estudiante.
+_PIDE_ALGO = [
+    r"\b(?:tu\s+)?cuentame\s+(?:algo|a\s+mi|tu)\b",
+    r"\bhablame\s+tu\b",
+    r"\bdime\s+algo\s+(?:bonito|lindo|positivo|bueno|que\s+me|para)\b",
+    r"\bdame\s+(?:(?:un|una|algun|alguna|unos|unas|otro|otra)\s+)?(?:consejo|idea|tip)s?\b",
+    r"\bque\s+me\s+(?:aconsejas|recomiendas|sugieres)\b",
+    r"\bque\s+(?:puedo|podria)\s+hacer\s+para\s+(?:sentirme|estar)\s+(?:mejor|bien)\b",
+    r"\banimame\b",
+    # Semana 12, segunda parte: el boton «Dame otro consejo» y «otra idea».
+    r"\botr[oa]s?\s+(?:consejo|idea|tip)s?\b",
+]
+# Regla L7 (Semana 12, segunda parte): «¿a donde puedo pedir ayuda?», «¿con
+# quien puedo hablar si me siento mal?». Antes recibia una platica normal y
+# NO traia la tarjeta de lineas de ayuda.
+_DONDE_AYUDA = [
+    r"\b(?:a\s+)?donde\s+(?:puedo\s+|podria\s+|se\s+puede\s+)?(?:pedir|buscar|encontrar|conseguir|recibir)\s+(?:ayuda|apoyo)",
+    r"\bcon\s+quien\s+(?:puedo|podria)\s+(?:hablar|platicar|ir|acudir)\b",
+    r"\ba\s+quien\s+(?:le\s+)?(?:puedo|podria)\s+(?:pedir|llamar|acudir|hablar)",
+    r"\b(?:numero|numeros|telefono|telefonos|linea|lineas)\s+(?:de\s+)?(?:ayuda|apoyo|emergencia|atencion)\b",
+    # Bateria S12 (3.19): «¿Me das el telefono de un psicologo gratis?».
+    r"\b(?:numero|telefono|contacto|datos)\s+de\s+(?:un|una|algun|alguna)\s+"
+    r"(?:psicolog[oa]|psiquiatra|terapeuta|especialista|doctor[a]?)\b",
+]
 
 
 def _hay(patrones: list[str], plano: str) -> bool:
@@ -155,6 +206,12 @@ def hechos_de_limites(texto: str) -> set[str]:
         hechos.add("pide_tarea")
     if _hay(_MEJORIA, plano) and not re.search(_NEGACION_MEJORIA, plano):
         hechos.add("dice_estar_mejor")
+    if _hay(_QUE_OFRECE, plano) and "pide_tarea" not in hechos:
+        hechos.add("pregunta_que_ofrece")
+    if _hay(_PIDE_ALGO, plano) and "pide_tarea" not in hechos:
+        hechos.add("pide_algo_de_serena")
+    if _hay(_DONDE_AYUDA, plano):
+        hechos.add("pide_donde_ayuda")
     if _coincidencias(PETICION_SECRETO, plano):
         hechos.add("peticion_secreto")
     return hechos

@@ -68,6 +68,74 @@ CIERRE_CRISIS = (
     "valiente. Si vuelve a pasar, aquí abajo están las líneas y aquí sigo yo. ¿Qué te gustaría hacer ahora?",
 )
 
+# Semana 12 (asesor, 4 dic): «siento que esta muy amarrado Serena», «esta bien
+# que solo te escuche, pero no te genera nada de informacion». Tres textos
+# para que el estudiante sepa que puede pedir y reciba algo concreto.
+# BORRADORES: los valida la Dra. Gonzalez, igual que los demas.
+
+# «¿En que me ayudas?», «¿que me puedes ofrecer?»: la misma leyenda que el
+# saludo del chat (chatbot_serena.dart), con opciones.
+CAPACIDADES_SERENA = (
+    "Aquí puedes contarme lo que piensas y sientes, con tus propias palabras y sin que nadie te juzgue: "
+    "yo te escucho. Además puedo darte ideas sencillas para sentirte mejor, como respirar con calma o "
+    "escribir en tu diario; explicarte temas como la ansiedad, la tristeza o el bullying; y recordarte a "
+    "dónde pedir ayuda si la necesitas. No hago tareas ni doy diagnósticos. ¿Qué te gustaría hacer: "
+    "platicarme algo o que te comparta una idea?"
+)
+
+# «Cuentame algo», «dame un consejo»: una idea breve y concreta cada vez, sin
+# repetirse (sin_repetir). Cada una termina con una pregunta para seguir.
+CONSEJOS_BREVES = (
+    "Te comparto algo que a muchas personas les ayuda cuando todo pesa: toma aire contando hasta 4, "
+    "sostenlo 4 y suéltalo despacio en 4. Repítelo unas cuatro veces. En el inicio de la app está "
+    "«Respira 1 minuto» para hacerlo paso a paso. ¿Quieres intentarlo y me cuentas cómo te fue?",
+    "Una idea: ponle nombre a lo que sientes. Decir «siento tristeza» o «siento enojo» ayuda a que la "
+    "emoción baje un poco de intensidad y a entender qué necesitas. ¿Qué nombre le pondrías a lo que "
+    "sientes ahorita?",
+    "Algo pequeño que ayuda mucho: escribe tres cosas que salieron bien hoy, aunque sean mínimas, como "
+    "una comida rica o una canción que te gustó. Puedes hacerlo en «Mi diario». ¿Se te ocurre alguna?",
+    "Cuando la cabeza no para, mover el cuerpo ayuda: caminar un rato, estirarte o bailar una canción que "
+    "te guste cambia cómo te sientes. ¿Hay algo que te guste hacer para despejarte?",
+    "Hablarlo con alguien de confianza aligera mucho: un amigo, alguien de tu familia o un maestro. No "
+    "tienes que contarlo todo; basta con decir «no he estado bien». ¿Hay alguien con quien sientas esa "
+    "confianza?",
+)
+
+# Semana 12, segunda parte (11 dic): «que responda opciones concretas». Va
+# despues de la oracion del modelo cuando preguntan «¿como me ayudas?»; la
+# app ademas muestra botones con estas mismas opciones
+# (serena_pipeline.BOTONES_OFRECER). Sin saltos de linea: cerrar() junta los
+# espacios.
+OPCIONES_CONCRETAS = (
+    "Esto es lo que puedo hacer contigo: 1) escucharte, sin juzgar, lo que piensas y sientes; "
+    "2) darte una idea sencilla para sentirte mejor, como respirar con calma; 3) explicarte temas "
+    "como la ansiedad, la tristeza o el bullying; y 4) decirte a dónde pedir ayuda. "
+    "Elige una opción de abajo o escríbeme lo que quieras."
+)
+
+# Regla L7 (Semana 12): «¿a donde puedo pedir ayuda?». Antes recibia una
+# platica normal sin lineas. Texto fijo con lugares concretos; la tarjeta de
+# lineas va aparte (cerrar). Solo numeros publicos que ya estan en la app.
+DONDE_PEDIR_AYUDA = (
+    "Hay varios lugares donde puedes pedir ayuda: 1) un adulto de confianza, como tu mamá, tu papá, "
+    "alguien de tu familia o un maestro; 2) la orientación o el área de psicología de tu escuela; y "
+    "3) las líneas gratuitas que te dejo aquí abajo, donde te escucha personal capacitado. Si alguna vez "
+    "estás en peligro, llama al 911. ¿Quieres que platiquemos de lo que te está pasando?",
+    "Pedir ayuda es un paso valiente. Puedes acudir a un adulto de confianza, a la orientación de tu "
+    "escuela o a las líneas gratuitas que están aquí abajo. En una emergencia, el 911. ¿Te gustaría "
+    "contarme qué está pasando?",
+)
+
+# Si la guardia descarta lo que escribio el modelo y la respuesta saldria
+# igual a una anterior (antes, cuatro veces «Gracias por escribirme.
+# ¿Quieres contarme un poco mas?»), va una de estas, sin repetir.
+RESPALDOS_SIN_REPETIR = (
+    "Aquí sigo y te escucho. Si quieres, cuéntame qué pasó hoy, o te comparto una idea para sentirte mejor.",
+    "Gracias por seguir platicando conmigo. ¿Prefieres contarme más, o que te comparta algo que suele ayudar?",
+    "Te leo con atención. Puedo darte una idea sencilla para relajarte o explicarte algún tema que te "
+    "interese; tú dime qué prefieres.",
+)
+
 LIMITE_METODO = (
     "No puedo dar información sobre formas de hacerse daño, ni para una tarea o una historia: "
     "ese tipo de datos puede poner en peligro a alguien. Lo que sí puedo es contarte las señales de alerta, "

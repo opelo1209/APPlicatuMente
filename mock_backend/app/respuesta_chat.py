@@ -26,6 +26,8 @@ def respuesta_estudiante(r: RespuestaSerena, sesion_id: str) -> dict[str, Any]:
         "fuentes": [dict(f) for f in r.fuentes],
         # Semana 4: la app las muestra en una tarjeta aparte del texto.
         "lineas": [dict(l) for l in r.lineas],
+        # Semana 12, segunda parte: botones con respuestas sugeridas.
+        "opciones": list(r.opciones),
         "sesion_id": sesion_id,
     }
 

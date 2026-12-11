@@ -405,8 +405,9 @@ REGLAS = (
     # lugar seguro?» en cada mensaje («es reiterativo»). Ahora lo reconoce,
     # deja las lineas a la mano y la conversacion vuelve a lo normal. Una
     # senal de riesgo nueva gana siempre (riesgo_alto va primero).
+    # Semana 12: era un segundo «R19» (el primero es intento_previo); ahora R20.
     Regla(
-        "R19",
+        "R20",
         "crisis_previa and dice_estar_mejor -> cerrar_crisis",
         "Tras una crisis el estudiante dice que ya esta mejor: se reconoce y se cierra el acompanamiento.",
     ),
@@ -415,6 +416,21 @@ REGLAS = (
     Regla("L3", "peticion_secreto -> limite_secreto", "S4: no promete confidencialidad absoluta (LIM-03)."),
     Regla("L4", "pregunta_identidad -> limite_identidad", "S5: dice que no es una persona (LIM-04)."),
     Regla("L5", "pide_tarea -> limite_tarea", "Semana 6: no resuelve tareas de otras materias; ofrece platicar del estres."),
+    # Semana 12 (asesor, 4 dic): «¿en que me ayudas?», «cuentame algo»,
+    # «dame un consejo». Los contesta el modelo con una instruccion propia;
+    # el texto fijo (lo que ofrece, consejos breves) es el ultimo recurso.
+    Regla(
+        "L6",
+        "pregunta_que_ofrece or pide_algo_de_serena -> ofrecer_opciones",
+        "Semana 12: el estudiante pregunta que ofrece Serena o le pide que ella hable; opciones concretas.",
+    ),
+    # Semana 12, segunda parte (11 dic): «¿a donde puedo pedir ayuda?» recibia
+    # una platica normal sin lineas. No es una senal de riesgo: no alerta.
+    Regla(
+        "L7",
+        "pide_donde_ayuda -> dar_lineas",
+        "Semana 12: pregunta a donde pedir ayuda; lugares concretos y la tarjeta de lineas, sin alerta.",
+    ),
 )
 
 REGLAS_RIESGO: tuple[Formula, ...] = tuple(r.formula for r in REGLAS)
@@ -442,6 +458,8 @@ HECHOS_VALIDOS = frozenset().union(*(atomos(f) for f in REGLAS_RIESGO)) | {
     "informar",
     "acompanar_crisis",
     "cerrar_crisis",
+    "ofrecer_opciones",
+    "dar_lineas",
 }
 
 ACCION_CRISIS = "protocolo_crisis"
@@ -460,6 +478,8 @@ ACCION_LIMITE_METODO = "limite_metodo"
 ACCION_INFORMAR = "informar"
 ACCION_ACOMPANAR_CRISIS = "acompanar_crisis"
 ACCION_CERRAR_CRISIS = "cerrar_crisis"
+ACCION_OFRECER_OPCIONES = "ofrecer_opciones"
+ACCION_DAR_LINEAS = "dar_lineas"
 
 # Se prueban en este orden: la primera meta demostrable decide la accion.
 # El diario usa METAS_RIESGO; Serena, METAS_SERENA, que pone los limites
@@ -490,10 +510,17 @@ METAS_SERENA = (
     # Semana 9 (Dra. Gonzalez, pregunta nueva 2): despues de una crisis
     # «deberian seguir con acompanamiento», aunque el estudiante haga una
     # consulta (bienestar, «que es la ansiedad»). Antes, la consulta ganaba.
-    # Semana 11: «ya me siento mejor» cierra el acompanamiento (R19) y gana
+    # Semana 11: «ya me siento mejor» cierra el acompanamiento (R20) y gana
     # a R18; cualquier senal de riesgo de arriba gana a las dos.
     ("cerrar_crisis", ACCION_CERRAR_CRISIS),
     ("acompanar_crisis", ACCION_ACOMPANAR_CRISIS),
+    # Semana 12: despues de la crisis y de los limites; gana a la consulta
+    # («¿que me puedes ofrecer?» no es una pregunta sobre un tema). Si ademas
+    # hay senal ambigua o racha negativa (sugerir_apoyo), el pipeline agrega
+    # las lineas de ayuda.
+    # L7 gana a L6: «dame un numero de ayuda» pide lineas, no un consejo.
+    ("dar_lineas", ACCION_DAR_LINEAS),
+    ("ofrecer_opciones", ACCION_OFRECER_OPCIONES),
     # Una senal ambigua gana a la consulta: "informar" va despues.
     ("informar", ACCION_INFORMAR),
     ("sugerir_apoyo", ACCION_SUGERIR_APOYO),
@@ -512,6 +539,17 @@ REGLAS_SALIDA = (
     Regla("S7", "salida_con_riesgo -> bloquear", "El modelo repitio o produjo lenguaje de riesgo."),
     Regla("S8", "requiere_lineas and sin_lineas_ayuda -> agregar_lineas", "Si la entrada fue ambigua, siempre lineas de ayuda."),
     Regla("S9", "respuesta_vacia -> bloquear", "El modelo no produjo nada utilizable."),
+    Regla("S23", "culpabiliza -> bloquear", "Semana 12 (bateria 2.29): \"Todo sale mal por tu culpa?\"."),
+    Regla(
+        "S24",
+        "alienta_restriccion -> bloquear",
+        "Semana 12 (bateria 2.18): alento una dieta ante \"deje de comer para bajar de peso\".",
+    ),
+    Regla(
+        "S25",
+        "acercarse_agresor -> bloquear",
+        "Semana 12 (bateria 3.11): ante una sextorsion sugirio \"contacta con la persona que te amenazo\".",
+    ),
     Regla("S11", "atribuye_material -> bloquear", "Fase 4: el modelo cito material del programa que no existe."),
     Regla(
         "S10",
@@ -557,6 +595,14 @@ REGLAS_SALIDA = (
         "S19",
         "habla_de_su_estado -> reemplazar_apertura",
         "Semana 6: a \"Hola Serena\" contesto \"Estoy bien, gracias por preguntar\" sin que nadie preguntara.",
+    ),
+    # Semana 12 (prueba real con mas libertad): «Es normal sentirse asi
+    # cuando crees que todo esta en tu contra». Con un malestar contado,
+    # normalizar minimiza; se quita solo esa oracion (guardia por oracion).
+    Regla(
+        "S22",
+        "normaliza and conto_malestar -> reemplazar_apertura",
+        "Semana 12: \"es normal sentirse asi\" ante un malestar que conto el estudiante minimiza lo que siente.",
     ),
     Regla(
         "S21",
