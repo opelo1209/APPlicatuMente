@@ -37,6 +37,7 @@ from .resumen_riesgo import CUANDO_MES, alerta_de_fila, resumir
 from .resumen_tutor import (
     dia_de_fila,
     dias_dificiles_en_ventana,
+    dias_registrados_en_ventana,
     fin_de_mes,
     mes_anterior,
     nombre_mes,
@@ -349,7 +350,10 @@ def _resumen_mensual(cur: Any, id_estudiante: int, nombres: str | None, anio: in
         """,
         (id_estudiante, anio, mes),
     )
-    dificiles_ventana = dias_dificiles_en_ventana([dia_de_fila(f) for f in cur.fetchall()], fin_de_mes(anio, mes))
+    # Semana 12 (Dra.): también se cuentan los días escritos, para el 60 %.
+    historial = [dia_de_fila(f) for f in cur.fetchall()]
+    dificiles_ventana = dias_dificiles_en_ventana(historial, fin_de_mes(anio, mes))
+    registrados_ventana = dias_registrados_en_ventana(historial, fin_de_mes(anio, mes))
     cur.execute(
         """
         SELECT origen, nivel, reglas, atendida, fecha_creacion FROM alertas_riesgo
@@ -361,7 +365,7 @@ def _resumen_mensual(cur: Any, id_estudiante: int, nombres: str | None, anio: in
     )
     alertas = [alerta_de_fila(f) for f in cur.fetchall()]
     nombre = nombres or "su hijo o hija"
-    r = resumir_diario(diario, nombre, nombre_mes(anio, mes), dificiles_ventana)
+    r = resumir_diario(diario, nombre, nombre_mes(anio, mes), dificiles_ventana, registrados_ventana)
     senales = resumir(alertas, nombre, CUANDO_MES).tutor if alertas else ""
     return {
         "texto": " ".join(t for t in (r.texto, senales) if t),

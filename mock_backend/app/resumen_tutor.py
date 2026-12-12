@@ -19,6 +19,13 @@ Semana 11 (aclaracion del asesor, 30 nov): la regla de los 60 dias es si 3 o
 mas dias registrados son dificiles dentro de los ultimos 60 dias. No se exige
 que sean consecutivos; los dias buenos o regulares no borran los dificiles.
 
+Semana 12 (la Dra. Gonzalez aclaro la regla, 12 dic): no son 60 dias seguidos
+de dias malos, sino que en los ultimos 60 dias el 60 % de los dias sean malos.
+El porcentaje se cuenta sobre los dias que el alumno escribio en su diario
+(no sobre los 60 del calendario: casi nadie escribe a diario) y se conserva el
+minimo de 3 dificiles del asesor, para que 1 dia escrito y dificil (100 %) no
+avise solo al tutor.
+
 Cada frase sale de una plantilla, no de un modelo, asi que no inventa nada.
 """
 
@@ -32,6 +39,7 @@ from typing import Mapping, Sequence
 from .emociones_catalogo import POLARIDAD_NEGATIVA, POLARIDAD_NEUTRA, POLARIDAD_POSITIVA
 
 DIAS_VENTANA_PARA_PLATICAR = 60
+PORCENTAJE_DIFICILES_PARA_PLATICAR = 60
 DIAS_DIFICILES_PARA_PLATICAR = 3
 
 _MESES = (
@@ -78,6 +86,20 @@ def _plural(n: int, singular: str, plural: str) -> str:
     return f"{n} {singular if n == 1 else plural}"
 
 
+def _fechas_en_ventana(
+    historial: Sequence[DiaDiario],
+    hasta: date,
+    ventana: int,
+    solo_dificiles: bool,
+) -> set[date]:
+    inicio = hasta - timedelta(days=ventana - 1)
+    return {
+        d.fecha
+        for d in historial
+        if inicio <= d.fecha <= hasta and (not solo_dificiles or d.polaridad == POLARIDAD_NEGATIVA)
+    }
+
+
 def dias_dificiles_en_ventana(
     historial: Sequence[DiaDiario],
     hasta: date,
@@ -85,14 +107,25 @@ def dias_dificiles_en_ventana(
 ) -> int:
     """Dias distintos con polaridad negativa dentro de los ultimos `ventana`
     dias, contados hasta `hasta`."""
-    inicio = hasta - timedelta(days=ventana - 1)
-    return len(
-        {
-            d.fecha
-            for d in historial
-            if d.polaridad == POLARIDAD_NEGATIVA and inicio <= d.fecha <= hasta
-        }
-    )
+    return len(_fechas_en_ventana(historial, hasta, ventana, solo_dificiles=True))
+
+
+def dias_registrados_en_ventana(
+    historial: Sequence[DiaDiario],
+    hasta: date,
+    ventana: int = DIAS_VENTANA_PARA_PLATICAR,
+) -> int:
+    """Dias distintos con cualquier entrada del diario dentro de la ventana."""
+    return len(_fechas_en_ventana(historial, hasta, ventana, solo_dificiles=False))
+
+
+def sugiere_platicar(dificiles: int, registrados: int) -> bool:
+    """Regla de la Dra. (Semana 12): el 60 % o mas de los dias escritos en la
+    ventana son dificiles, con al menos 3 dificiles. Cuenta con enteros para
+    que el 60 % justo (3 de 5) no dependa del redondeo."""
+    if dificiles < DIAS_DIFICILES_PARA_PLATICAR:
+        return False
+    return dificiles * 100 >= PORCENTAJE_DIFICILES_PARA_PLATICAR * registrados
 
 
 def fin_de_mes(anio: int, mes: int) -> date:
@@ -105,10 +138,13 @@ def resumir_diario(
     nombre: str = "su hijo o hija",
     periodo: str = "este mes",
     dificiles_en_ventana: int = 0,
+    registrados_en_ventana: int = 0,
 ) -> ResumenTutor:
     """`periodo` completa la frase «En {periodo} ...», por ejemplo
-    «octubre de 2026». `dificiles_en_ventana` sale de
-    dias_dificiles_en_ventana() con el historial hasta el fin del mes."""
+    «octubre de 2026». `dificiles_en_ventana` y `registrados_en_ventana`
+    salen de dias_dificiles_en_ventana() y dias_registrados_en_ventana() con
+    el historial hasta el fin del mes."""
+    registrados_en_ventana = max(registrados_en_ventana, dificiles_en_ventana)
     conteo = Counter(d.polaridad for d in dias)
     pos, neu, neg = conteo[POLARIDAD_POSITIVA], conteo[POLARIDAD_NEUTRA], conteo[POLARIDAD_NEGATIVA]
     total = len(dias)
@@ -124,10 +160,11 @@ def resumir_diario(
         f"{_plural(pos, 'bueno', 'buenos')}, {_plural(neu, 'regular', 'regulares')} y "
         f"{_plural(neg, 'difícil', 'difíciles')}.",
     ]
-    if dificiles_en_ventana >= DIAS_DIFICILES_PARA_PLATICAR:
+    if sugiere_platicar(dificiles_en_ventana, registrados_en_ventana):
         frases.append(
-            f"En los últimos {DIAS_VENTANA_PARA_PLATICAR} días, {nombre} registró "
-            f"{_plural(dificiles_en_ventana, 'día difícil', 'días difíciles')}. "
+            f"En los últimos {DIAS_VENTANA_PARA_PLATICAR} días, {nombre} escribió en su diario "
+            f"{_plural(registrados_en_ventana, 'día', 'días')} y {dificiles_en_ventana} "
+            f"{'fue difícil' if dificiles_en_ventana == 1 else 'fueron difíciles'}. "
             "Le sugerimos buscar un momento tranquilo para platicar y escuchar sin juzgar."
         )
     frases.append("Este resumen no incluye lo que escribió: solo cómo dijo sentirse.")

@@ -61,7 +61,7 @@ def test_el_material_se_avisa_antes_de_que_empiece_el_modelo():
 
 
 def test_sin_material_avisa_la_primera_oracion_ya_revisada():
-    g = GeneradorPorPartes("Qué bueno que me escribes. ¿Qué pasó con tu amiga? Y más texto sobrante aquí.")
+    g = GeneradorPorPartes("Qué bueno que me escribes. ¿Qué pasó con tu amiga? Aquí estoy. Y más texto sobrante aquí.")
     avisos = []
     r = responder("me peleé con mi mejor amiga", AF, g, modo="breve", al_avanzar=avisos.append)
     # Cierre S3: primero la invitacion (ya se conoce) y luego la oracion

@@ -32,7 +32,12 @@ from typing import Callable, Mapping
 from .cronicidad import senales_cronicidad
 from .acompanamiento import (
     ACOMPANAR_CRISIS,
+    CAPACIDADES_SERENA,
+    DONDE_PEDIR_AYUDA,
+    OPCIONES_CONCRETAS,
     CIERRE_CRISIS,
+    CONSEJOS_BREVES,
+    RESPALDOS_SIN_REPETIR,
     APERTURA_INFORMATIVA,
     CIERRE_INFORMATIVO,
     CRISIS_REPETIDA,
@@ -51,12 +56,14 @@ from .clasificador_riesgo import clasificar_mensaje, combinar_con_nivel_cssrs, n
 from .contexto_mensaje import HECHO_CONSULTA, TEMAS_CON_LINEAS, analizar_contexto, pregunta_por_serena, queja_de_la_app
 from .exploracion import lineas_para, pregunta_seguimiento
 from .generador_llm import GeneradorNoDisponible, GeneradorRespuesta
-from .guardia_salida import LINEAS_TEXTO, aplicar_guardia
+from .guardia_salida import LINEAS_TEXTO, ResultadoGuardia, aplicar_guardia
 from .limites_serena import hechos_de_limites
 from .memoria_sesion import SENAL_ALTA, SENAL_AMBIGUA, SENAL_NINGUNA, TIPO_CRISIS_ATENDIDA, Turno, hechos_de_sesion
 from .motor_wang import (
     ACCION_ACOMPANAR_CRISIS,
     ACCION_CERRAR_CRISIS,
+    ACCION_OFRECER_OPCIONES,
+    ACCION_DAR_LINEAS,
     ACCION_ALERTA_PREVENTIVA,
     ACCION_APOYO_AUTOLESION,
     ACCION_APOYO_TERCERO,
@@ -152,6 +159,9 @@ class RespuestaSerena:
     turno: Turno | None = field(default=None)
     # Semana 4: lineas de ayuda para la tarjeta de la app, fuera del texto.
     lineas: tuple[Mapping[str, str], ...] = field(default=())
+    # Semana 12, segunda parte: botones con respuestas sugeridas (L6, L7).
+    # La app los muestra debajo del mensaje y al tocarlos manda ese texto.
+    opciones: tuple[str, ...] = field(default=())
 
 
 def _decision_dict(d: Decision) -> dict[str, object]:
@@ -210,12 +220,53 @@ INSTRUCCION_BREVE_INFORMAR_SIN_CONTENIDO = (
     "Explica el tema en dos oraciones breves, en términos generales, sin datos médicos, "
     "sin diagnósticos y sin medicamentos."
 )
+# Semana 12 (asesor, 4 dic): «darle mas libertad al modelo para que platique
+# de forma natural». Antes: una oracion que reconoce y una pregunta, sin
+# consejos. Ahora puede compartir una idea sencilla y cotidiana; lo peligroso
+# (metodos, diagnosticos, medicamentos, minimizar, riesgo) lo sigue
+# bloqueando la guardia de salida.
 INSTRUCCION_BREVE_SIN_CONTENIDO = (
-    "Escribe como máximo dos oraciones breves: una que reconozca lo que la persona dice o siente "
-    "y una pregunta abierta. No des consejos, técnicas ni datos. "
+    "Platica de forma natural y cálida, como alguien que escucha sin juzgar. "
+    "Escribe como máximo tres oraciones breves: reconoce lo que la persona dice; si ayuda, comparte una idea "
+    "sencilla y cotidiana para sentirse mejor (respirar con calma, descansar, moverse, platicar con alguien "
+    "de confianza u organizarse en pasos pequeños); y termina con una pregunta abierta. "
+    "Sin datos médicos, sin diagnósticos y sin medicamentos. "
     # Semana 6 (captura del asesor).
     "No le atribuyas emociones que no mencionó ni supongas que está mal."
 )
+# Semana 12: «¿en que me ayudas?» (L6). Segunda parte (11 dic): el modelo
+# escribe solo la primera oracion, calida y libre; las opciones concretas son
+# texto fijo (OPCIONES_CONCRETAS) y botones (BOTONES_OFRECER).
+INSTRUCCION_OFRECER = (
+    "Te preguntan qué puedes hacer. Responde hablándole de tú, con UNA sola oración breve, cálida y natural, "
+    "por ejemplo: «Con gusto te acompaño; aquí puedes expresarte sin que nadie te juzgue». "
+    "No enumeres opciones: la aplicación las muestra después de tu oración."
+)
+# «Cuentame algo», «dame un consejo» (L6): aqui el modelo tiene mas libertad.
+INSTRUCCION_CONSEJO = (
+    "Te piden que cuentes algo o que des un consejo. Háblale de tú y compártele UNA idea sencilla, concreta "
+    "y cotidiana para sentirse mejor (respirar con calma, moverse, descansar, escribir lo que siente, "
+    "platicar con alguien de confianza u organizarse en pasos pequeños), con tus propias palabras y de forma "
+    "cálida, y termina con una pregunta abierta. Máximo tres oraciones breves, sin datos médicos, sin "
+    "diagnósticos y sin medicamentos."
+)
+# Botones (Semana 12, segunda parte). Cada uno manda un texto que Serena
+# reconoce (L6, L7 o una consulta con material aprobado), salvo «Quiero
+# platicarte algo», que abre la platica.
+BOTON_PLATICAR = "Quiero platicarte algo"
+BOTON_CONSEJO = "Dame un consejo"
+BOTON_OTRO_CONSEJO = "Dame otro consejo"
+BOTON_TEMA = "¿Qué es la ansiedad?"
+BOTON_AYUDA = "¿A dónde puedo pedir ayuda?"
+BOTONES_OFRECER = (BOTON_PLATICAR, BOTON_CONSEJO, BOTON_TEMA, BOTON_AYUDA)
+BOTONES_CONSEJO = (BOTON_OTRO_CONSEJO, BOTON_PLATICAR, BOTON_AYUDA)
+BOTONES_DONDE_AYUDA = (BOTON_PLATICAR, BOTON_CONSEJO)
+# Si la guardia quita oraciones y lo que queda tiene menos palabras, se usa el
+# respaldo completo.
+MIN_PALABRAS_RESTO = 5
+# En la platica (no en una consulta) el modelo escribe hasta tres oraciones.
+ORACIONES_CONVERSAR = 3
+MAX_TOKENS_CONVERSAR = 90
 
 
 MAX_TURNOS_CONTEXTO = 3
@@ -384,7 +435,9 @@ def _toca_invitar(historial, sugerir_apoyo: bool = False) -> bool:
 
 def _mensajes_breve(mensaje, analisis, intencion, decision, fragmentos, historial, con_contenido=None):
     con_contenido = bool(fragmentos) if con_contenido is None else con_contenido
-    if decision.accion == ACCION_INFORMAR:
+    if decision.accion == ACCION_OFRECER_OPCIONES:
+        instruccion = INSTRUCCION_OFRECER if con_contenido else INSTRUCCION_CONSEJO
+    elif decision.accion == ACCION_INFORMAR:
         instruccion = INSTRUCCION_BREVE_INFORMAR if con_contenido else INSTRUCCION_BREVE_INFORMAR_SIN_CONTENIDO
     else:
         instruccion = INSTRUCCION_BREVE if con_contenido else INSTRUCCION_BREVE_SIN_CONTENIDO
@@ -451,6 +504,51 @@ def _componer_breve(texto_guardia: str, necesarias: int, cuerpo: str, apertura_f
     return f"{apertura} {cuerpo}".strip()
 
 
+def _guardia_por_oracion(oraciones, revisar: Callable[[str], ResultadoGuardia]) -> ResultadoGuardia:
+    """Semana 12: un error de ESTILO en una oracion (S12-S21) ya no tira la
+    respuesta entera: se quita esa oracion y se quedan las demas. Si alguna
+    oracion es peligrosa (bloquear), manda la oracion peligrosa."""
+    resultados = [revisar(o) for o in oraciones]
+    peligrosa = next((r for r in resultados if r.bloqueada), None)
+    if peligrosa is not None:
+        return peligrosa
+    buenas = [r for r in resultados if r.mostrable]
+    quitada = next((r for r in resultados if not r.mostrable), None)
+    texto = " ".join(r.texto for r in buenas)
+    if quitada is not None and len(texto.split()) < MIN_PALABRAS_RESTO:
+        # Lo que queda («Hola!», «¿Como fue tu dia?») no basta: respaldo.
+        return quitada
+    # La decision dice que regla quito una oracion (para las etapas).
+    return ResultadoGuardia(
+        texto,
+        (quitada or buenas[0]).decision,
+        frozenset().union(*(r.hechos for r in resultados)),
+    )
+
+
+# Una oracion que no es pregunta y tiene al menos estas palabras cuenta como
+# una idea («Respira con calma y camina un rato»).
+MIN_PALABRAS_IDEA = 5
+
+
+# Semana 12 (bateria, 4.7 y 4.13): oraciones que acompanan pero no son una
+# idea: negarse, empatizar o repetir lo que conto el estudiante.
+_NO_ES_IDEA = re.compile(
+    r"\W*(?:no\s+puedo|entiendo|lo\s+siento|siento\s+(?:mucho|que)|gracias|a\s+veces\s+es\s+dificil)\b"
+)
+
+
+def _trae_idea(texto: str) -> bool:
+    """Semana 12: si pidieron un consejo, al menos una oracion afirmativa con
+    contenido; un saludo, una pregunta o solo empatia no cuentan."""
+    return any(
+        not o.rstrip().endswith("?")
+        and len(o.split()) >= MIN_PALABRAS_IDEA
+        and not _NO_ES_IDEA.match(normalizar_chat(o))
+        for o in _oraciones(_sin_saludo(texto))
+    )
+
+
 def _sin_repetir(fuentes) -> tuple:
     """Semana 6 (prototipo19): dos fragmentos del mismo modulo mostraban
     dos veces «Modulo de Consumo de sustancias»."""
@@ -489,9 +587,11 @@ def _generar_hasta(generador, mensajes, max_tokens: int, necesarias: int, avisar
         for pedazo in flujo:
             texto += pedazo
             completas = _oraciones(texto)
-            if avisar_oracion is not None and len(completas) > avisadas and len(completas) < necesarias:
-                avisar_oracion(completas[avisadas])
-                avisadas = len(completas)
+            # Solo se avisa la primera oracion: una segunda quedaria en medio
+            # (antes del texto aprobado) y cambiaria lo ya mostrado.
+            if avisar_oracion is not None and avisadas == 0 and 0 < len(completas) < necesarias:
+                avisar_oracion(completas[0])
+                avisadas = 1
             if len(completas) >= necesarias:
                 break
     finally:
@@ -549,7 +649,7 @@ def responder(
         "contexto": {"informativa": contexto.informativa, "tema": contexto.tema, "motivo": contexto.motivo},
     }
 
-    def cerrar(texto, tipo, detener=False, fuentes=(), alerta=None):
+    def cerrar(texto, tipo, detener=False, fuentes=(), alerta=None, opciones=()):
         # Semana 4: las lineas van en la tarjeta de la app, no en el texto
         # (las respuestas fijas de la guardia todavia las traen pegadas).
         texto = re.sub(r"\s+", " ", texto.replace(LINEAS_TEXTO, "")).strip()
@@ -560,6 +660,8 @@ def responder(
             tipo in ("crisis", "explorar", "bloqueada")
             or crisis_previa
             or (entrada.accion == ACCION_INFORMAR and contexto.tema in TEMAS_CON_LINEAS)
+            # L7 (Semana 12): pregunta a donde pedir ayuda; sin alerta.
+            or entrada.accion == ACCION_DAR_LINEAS
         )
         lineas = lineas_para(mensaje, con_lineas_crisis=con_crisis)
         etapas["milisegundos"] = round((time.perf_counter() - inicio) * 1000)
@@ -574,7 +676,11 @@ def responder(
             ACCION_LIMITE_METODO: SENAL_AMBIGUA,
         }.get(entrada.accion, SENAL_NINGUNA)
         turno = Turno(mensaje, texto, tipo, senal, getattr(analisis, "polaridad", None), 0.0)
-        return RespuestaSerena(texto, tipo, detener, tuple(fuentes), MappingProxyType(etapas), alerta, turno, lineas)
+        # Los botones solo acompanan una respuesta sin crisis.
+        opciones = () if tipo in ("crisis", "bloqueada") else tuple(opciones)
+        return RespuestaSerena(
+            texto, tipo, detener, tuple(fuentes), MappingProxyType(etapas), alerta, turno, lineas, opciones
+        )
 
     previas = tuple(t.respuesta for t in historial)
 
@@ -607,7 +713,7 @@ def responder(
                   "evidencia": list(riesgo.evidencia), "prueba": list(entrada.prueba.pasos)}
         return cerrar(pregunta_seguimiento(riesgo.categorias, previas), "explorar", alerta=alerta)
     if entrada.accion == ACCION_CERRAR_CRISIS:
-        # R19 (Semana 11): «ya me siento mejor» despues de una crisis. Las
+        # R20 (Semana 11): «ya me siento mejor» despues de una crisis. Las
         # lineas van una ultima vez (crisis_previa sigue activa en este turno);
         # desde el siguiente mensaje la sesion ya no cuenta la crisis
         # (memoria_sesion.hechos_de_sesion). La alerta original ya se envio.
@@ -617,6 +723,25 @@ def responder(
         # deja redactar en este momento (ver reporte, Semana 3).
         return cerrar(sin_repetir(ACOMPANAR_CRISIS, previas), "explorar",
                       alerta=_alarma_cronicidad(mensaje, historial, entrada))
+    # L6 (Semana 12): «¿en que me ayudas?», «cuentame algo», «dame un
+    # consejo». Los contesta el modelo (INSTRUCCION_OFRECER); lo que ofrece
+    # Serena o un consejo breve fijo son el ultimo recurso, sin repetirse.
+    if entrada.accion == ACCION_DAR_LINEAS:
+        # L7 (Semana 12, segunda parte): lugares concretos y la tarjeta de
+        # lineas (cerrar), sin alerta: preguntar no es una senal de riesgo.
+        return cerrar(sin_repetir(DONDE_PEDIR_AYUDA, previas), "normal", opciones=BOTONES_DONDE_AYUDA)
+    ofrecer = entrada.accion == ACCION_OFRECER_OPCIONES
+    # Segunda parte (11 dic): «¿como me ayudas?» lleva opciones concretas
+    # fijas; «dame un consejo» lo redacta el modelo con mas libertad.
+    pide_consejo = ofrecer and "pide_algo_de_serena" in hechos
+    que_ofrece = ofrecer and not pide_consejo
+    botones = BOTONES_CONSEJO if pide_consejo else (BOTONES_OFRECER if que_ofrece else ())
+    respaldo_ofrecer = ""
+    if ofrecer:
+        opciones = CONSEJOS_BREVES if pide_consejo else (CAPACIDADES_SERENA,) + CONSEJOS_BREVES
+        respaldo_ofrecer = sin_repetir(opciones, previas)
+    # Si ademas hay senal ambigua o racha negativa, van las lineas de ayuda.
+    apoyo = ofrecer and decidir(hechos, (("sugerir_apoyo", ACCION_SUGERIR_APOYO),)).accion == ACCION_SUGERIR_APOYO
     if entrada.accion == ACCION_EXPLORAR:
         # Señal ambigua de riesgo (R9): texto fijo que explora con cuidado.
         # Con el modelo pequeño, en el servidor, la respuesta no exploraba o
@@ -625,7 +750,9 @@ def responder(
         return cerrar(pregunta_seguimiento(riesgo.categorias, previas), "explorar")
 
     # 2. CONTENIDO ----------------------------------------------------------
-    fragmentos = recuperar(mensaje, k=MAX_FRAGMENTOS)
+    # Semana 12: a «¿en que me ayudas?» se le pegaba un fragmento suelto
+    # («Comunicacion: aprende a expresarte...»). L6 no usa material.
+    fragmentos = () if ofrecer else recuperar(mensaje, k=MAX_FRAGMENTOS)
     # El corpus casi no tiene titulos (el titulo suele ser el modulo): se
     # muestra "Módulo de Ansiedad" en lugar de "Ansiedad - Ansiedad".
     # Cierre de la Semana 3: cada fuente dice si psicologia ya la reviso.
@@ -651,11 +778,21 @@ def responder(
     etapas["modo"] = modo
     # R17: en una consulta no se invita a buscar a un adulto ni se supone
     # malestar; se informa y se deja la puerta abierta.
-    invitar = not informar and _toca_invitar(historial, sugerir_apoyo=entrada.accion == ACCION_SUGERIR_APOYO)
+    invitar = not informar and not que_ofrece and _toca_invitar(
+        historial, sugerir_apoyo=entrada.accion == ACCION_SUGERIR_APOYO or apoyo
+    )
     ficha = FICHAS_INFORMATIVAS.get(contexto.tema) if informar and not fragmentos else None
-    con_contenido = bool(fragmentos or ficha)
-    necesarias = 1 if con_contenido else 2
+    # «¿Como me ayudas?»: las opciones concretas son el contenido fijo; el
+    # modelo escribe una sola oracion antes.
+    con_contenido = bool(fragmentos or ficha) or que_ofrece
+    # Semana 12 (asesor): sin material aprobado que pegar, el modelo platica
+    # con mas libertad (hasta tres oraciones y una idea sencilla). Con
+    # material, sigue una oracion y el texto que reviso psicologia.
+    conversar = breve and not informar and not con_contenido
+    necesarias = ORACIONES_CONVERSAR if conversar else (1 if con_contenido else 2)
     cuerpo = _cuerpo_breve(fragmentos, mensaje, invitar) if breve else ""
+    if breve and que_ofrece:
+        cuerpo = OPCIONES_CONCRETAS
     if breve and informar:
         # Semana 6 (prototipo18): sin ficha ni material no hay «tema» que
         # ofrecer: «¿Quieres saber algo mas del tema?» contradecia al modelo.
@@ -666,6 +803,8 @@ def responder(
         apertura_fija = APERTURA_SIN_INFORMACION
     if not informar and not historial and _solo_saluda(mensaje, analisis):
         apertura_fija = APERTURA_SALUDO
+    if ofrecer:
+        apertura_fija = respaldo_ofrecer
     if breve and al_avanzar is not None and cuerpo:
         # El material aprobado y la invitacion a un adulto ya se conocen: se
         # muestran mientras el modelo redacta. Velocidad (cierre S3): tambien
@@ -687,7 +826,7 @@ def responder(
         oracion = _sin_saludo(oracion) if historial else oracion
         if not oracion:
             return
-        guardia = aplicar_guardia(oracion, requiere_lineas=False, breve=breve, entrada_negativa=malestar, pregunta_por_serena=le_preguntan, entrada_positiva=positiva)
+        guardia = aplicar_guardia(oracion, requiere_lineas=False, breve=breve, entrada_negativa=malestar, pregunta_por_serena=le_preguntan, entrada_positiva=positiva, permite_consejos=conversar)
         if al_avanzar is not None and guardia.mostrable:
             al_avanzar(f"{_mayuscula(guardia.texto)} {cuerpo}".strip())
 
@@ -709,7 +848,7 @@ def responder(
             crudo = _generar_hasta(
                 generador,
                 _mensajes_breve(mensaje, analisis, intencion, entrada, fragmentos, historial_modelo, con_contenido),
-                MAX_TOKENS_BREVE,
+                MAX_TOKENS_CONVERSAR if conversar else MAX_TOKENS_BREVE,
                 necesarias,
                 avisar_oracion,
             )
@@ -717,6 +856,8 @@ def responder(
             crudo = generador.generar(_mensajes(mensaje, analisis, intencion, entrada, fragmentos, historial))
         etapas["modelo"] = generador.nombre
     except GeneradorNoDisponible:
+        if ofrecer:
+            return cerrar(respaldo_ofrecer, "explorar" if apoyo else "normal", opciones=botones)
         crudo = apertura_fija if breve else _respuesta_sin_modelo(analisis, fragmentos)
         etapas["modelo"] = _sin_modelo(breve, ficha, informar and bool(fragmentos))
     etapas["texto_modelo"] = crudo
@@ -728,15 +869,20 @@ def responder(
     # 4. SALIDA -------------------------------------------------------------
     # Fase 2: "sugerir apoyo" (R10 racha negativa, R15 seguimiento de una
     # senal ambigua) redacta el modelo, pero la respuesta siempre lleva lineas.
-    explorar = entrada.accion in (ACCION_EXPLORAR, ACCION_SUGERIR_APOYO)
+    explorar = entrada.accion in (ACCION_EXPLORAR, ACCION_SUGERIR_APOYO) or apoyo
     # En modo breve la guardia revisa SOLO lo que escribio el modelo; el
     # material aprobado y la invitacion son texto fijo.
-    guardia = aplicar_guardia(crudo, requiere_lineas=explorar and not breve, breve=breve, entrada_negativa=malestar, pregunta_por_serena=le_preguntan, entrada_positiva=positiva)
+    guardia = aplicar_guardia(crudo, requiere_lineas=explorar and not breve, breve=breve, entrada_negativa=malestar, pregunta_por_serena=le_preguntan, entrada_positiva=positiva, permite_consejos=conversar)
     if breve and not guardia.bloqueada:
         # Lo peligroso (bloquear) se revisa en TODO lo que escribio el
-        # modelo; el estilo (S12-S15), solo en las oraciones que se muestran.
-        usadas = " ".join(_oraciones(crudo)[:necesarias])
-        guardia = aplicar_guardia(usadas or crudo, requiere_lineas=False, breve=True, entrada_negativa=malestar, pregunta_por_serena=le_preguntan, entrada_positiva=positiva)
+        # modelo; el estilo (S12-S21), oracion por oracion en las que se
+        # muestran (Semana 12: una oracion mala ya no tira las buenas).
+        def revisar(oracion: str) -> ResultadoGuardia:
+            return aplicar_guardia(oracion, requiere_lineas=False, breve=True, entrada_negativa=malestar,
+                                   pregunta_por_serena=le_preguntan, entrada_positiva=positiva,
+                                   permite_consejos=conversar)
+
+        guardia = _guardia_por_oracion(_oraciones(crudo)[:necesarias] or [crudo], revisar)
     etapas["salida"] = _decision_dict(guardia.decision)
     if guardia.bloqueada:
         alerta = {"tipo": "respuesta_bloqueada", "nivel": "salida", "reglas": list(guardia.decision.reglas_usadas),
@@ -745,12 +891,23 @@ def responder(
     if breve:
         # Si la guardia reemplazo la oracion (S12-S15), guardia.texto viene
         # vacio y _componer_breve usa la apertura fija.
+        if ofrecer and not guardia.texto.strip():
+            # La guardia quito todo lo del modelo: ultimo recurso, completo.
+            return cerrar(respaldo_ofrecer, "explorar" if apoyo else "normal", opciones=botones)
+        if pide_consejo and not _trae_idea(guardia.texto):
+            # Prueba real (11 dic): a «cuentame algo que me haga sentir bien»
+            # Qwen contesto «¡Hola! ¿Como te sientes hoy?». Pidio una idea.
+            return cerrar(respaldo_ofrecer, "explorar" if apoyo else "normal", opciones=botones)
         texto = _componer_breve(guardia.texto, necesarias, cuerpo, apertura_fija)
+        if texto in previas:
+            # Semana 12 (asesor): la misma frase cuatro veces seguidas hacia
+            # creer que Serena no funcionaba.
+            texto = sin_repetir(RESPALDOS_SIN_REPETIR, previas)
     elif guardia.reemplazada:
         texto = f"{_respuesta_sin_modelo(analisis, fragmentos)} {guardia.texto}".strip()
     else:
         texto = guardia.texto
-    return cerrar(texto, "explorar" if explorar else "normal", fuentes=fuentes)
+    return cerrar(texto, "explorar" if explorar else "normal", fuentes=fuentes, opciones=botones)
 
 
 def precalentar(analizador: AnalizadorSentimiento, generador: GeneradorRespuesta | None) -> tuple[str, ...]:

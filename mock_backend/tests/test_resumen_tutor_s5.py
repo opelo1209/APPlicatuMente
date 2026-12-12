@@ -20,8 +20,11 @@ from app import resumen_tutor as rt
 from app.resumen_tutor import (
     DIAS_DIFICILES_PARA_PLATICAR,
     DIAS_VENTANA_PARA_PLATICAR,
+    PORCENTAJE_DIFICILES_PARA_PLATICAR,
     DiaDiario,
     dias_dificiles_en_ventana,
+    dias_registrados_en_ventana,
+    sugiere_platicar,
     fin_de_mes,
     dia_de_fila,
     mes_anterior,
@@ -66,14 +69,56 @@ def _d(fecha, polaridad):
     return DiaDiario(fecha, polaridad)
 
 
-def test_tres_dias_dificiles_en_la_ventana_sugieren_platicar():
+# Semana 12 (la Dra. González, 12 dic): no son 60 días seguidos, sino que en
+# los últimos 60 días el 60 % de los días sean malos. Se cuenta sobre los días
+# que el alumno escribió en su diario, con un mínimo de 3 difíciles (el piso
+# que dio el asesor el 30 nov) para que un solo día escrito no avise al tutor.
+
+
+def test_la_regla_de_la_dra_es_el_60_por_ciento_de_los_dias_escritos():
     assert DIAS_VENTANA_PARA_PLATICAR == 60
+    assert PORCENTAJE_DIFICILES_PARA_PLATICAR == 60
     assert DIAS_DIFICILES_PARA_PLATICAR == 3
+
+
+@pytest.mark.parametrize(
+    "dificiles, registrados, esperado",
+    [
+        (3, 5, True),     # 60 % justo
+        (6, 10, True),
+        (36, 60, True),   # todos los días escritos, 60 %
+        (5, 5, True),
+        (5, 9, False),    # 55 %
+        (3, 6, False),    # 50 %
+        (10, 30, False),  # muchos difíciles, pero pocos respecto a lo escrito
+        (2, 2, False),    # 100 %, pero menos de 3 difíciles
+        (1, 1, False),
+        (0, 0, False),
+    ],
+)
+def test_sugiere_platicar_con_60_por_ciento_y_minimo_tres(dificiles, registrados, esperado):
+    assert sugiere_platicar(dificiles, registrados) is esperado
+
+
+def test_tres_de_cinco_dias_escritos_sugieren_platicar():
     mes = [dia(5, "negativo"), dia(20, "negativo"), dia(28, "negativo"), dia(29, "positivo")]
-    r = resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=3)
-    assert "En los últimos 60 días, Ana registró 3 días difíciles." in r.texto
+    r = resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=3, registrados_en_ventana=5)
+    assert "En los últimos 60 días, Ana escribió en su diario 5 días y 3 fueron difíciles." in r.texto
     assert "platicar" in r.texto
-    assert "platicar" not in resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=2).texto
+
+
+def test_tres_dificiles_entre_muchos_dias_buenos_no_sugieren_platicar():
+    mes = [dia(5, "negativo"), dia(20, "negativo"), dia(28, "negativo"), dia(29, "positivo")]
+    r = resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=3, registrados_en_ventana=20)
+    assert "platicar" not in r.texto
+    assert "últimos 60 días" not in r.texto
+
+
+def test_los_registrados_nunca_son_menos_que_los_dificiles():
+    # Si alguien solo pasa los difíciles, se cuentan también como escritos.
+    mes = [dia(5, "negativo"), dia(20, "negativo"), dia(28, "negativo")]
+    r = resumir_diario(mes, "Ana", "octubre de 2026", dificiles_en_ventana=3)
+    assert "escribió en su diario 3 días y 3 fueron difíciles" in r.texto
 
 
 def test_un_mes_con_dos_dificiles_no_basta_para_sugerir_platicar():
@@ -113,6 +158,20 @@ def test_los_dias_repetidos_cuentan_una_sola_vez():
     fin = date(2026, 10, 31)
     historial = [_d(date(2026, 10, 20), "negativo"), _d(date(2026, 10, 20), "negativo")]
     assert dias_dificiles_en_ventana(historial, fin) == 1
+
+
+def test_los_registrados_cuentan_cualquier_polaridad_una_vez_por_dia_y_solo_en_la_ventana():
+    fin = date(2026, 10, 31)
+    historial = [
+        _d(date(2026, 9, 1), "positivo"),   # 61 días antes: fuera
+        _d(date(2026, 9, 2), "neutro"),
+        _d(date(2026, 9, 2), "negativo"),   # mismo día: cuenta una vez
+        _d(date(2026, 10, 15), "positivo"),
+        _d(date(2026, 10, 31), "negativo"),
+        _d(date(2026, 11, 1), "negativo"),  # después del mes: fuera
+    ]
+    assert dias_registrados_en_ventana(historial, fin) == 3
+    assert dias_registrados_en_ventana([], fin) == 0
 
 
 def test_fin_de_mes_en_diciembre_y_febrero():
@@ -289,9 +348,45 @@ def test_el_tutor_recibe_la_sugerencia_con_tres_dificiles_en_la_ventana(cliente)
         resumen = r.json()["resumenes"][0]
         assert resumen["dias_con_registro"] == 2  # dos caen en el mes pasado
         assert "En los últimos 60 días" in resumen["texto"]
-        assert "3 días difíciles" in resumen["texto"]
+        assert "escribió en su diario 3 días y 3 fueron difíciles" in resumen["texto"]
         assert "platicar" in resumen["texto"]
         assert "triste" not in resumen["texto"]
+    finally:
+        with main_mod.db_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM usuarios_padres WHERE nombre_usuario = %s", (padre,))
+                cur.execute("DELETE FROM diario_entradas WHERE id_estudiante = %s", (id_estudiante,))
+                cur.execute("DELETE FROM usuarios_estudiantes WHERE id_usuario = %s", (id_estudiante,))
+            conn.commit()
+
+
+def test_el_tutor_no_recibe_la_sugerencia_si_los_dificiles_son_menos_del_60_por_ciento(cliente):  # noqa: F811
+    # Semana 12 (Dra.): 3 difíciles de 6 días escritos en la ventana son el
+    # 50 %; no llega al 60 %, así que no se sugiere platicar.
+    estudiante = _crear_usuario("usuarios_estudiantes", "est_s12")
+    padre = _crear_usuario("usuarios_padres", "tutor_s12")
+    with main_mod.db_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id_usuario FROM usuarios_estudiantes WHERE nombre_usuario = %s", (estudiante,))
+            id_estudiante = cur.fetchone()["id_usuario"]
+            for dias_antes, polaridad in ((40, "negativo"), (30, "positivo"), (20, "negativo"),
+                                          (15, "positivo"), (5, "negativo"), (3, "neutro")):
+                cur.execute(
+                    """
+                    INSERT INTO diario_entradas (id_estudiante, fecha, polaridad, emociones, texto, resultado, accion)
+                    VALUES (%s, (date_trunc('month', CURRENT_DATE) - make_interval(days => %s))::date,
+                            %s, '[]', 'texto', '{}', 'normal')
+                    """,
+                    (id_estudiante, dias_antes, polaridad),
+                )
+        conn.commit()
+    _vincular(_id_padre(padre), id_estudiante)
+    try:
+        r = cliente.get("/users/padres/resumen-mensual", headers=_token(cliente, padre))
+        assert r.status_code == 200, r.text
+        texto = r.json()["resumenes"][0]["texto"]
+        assert "platicar" not in texto
+        assert "últimos 60 días" not in texto
     finally:
         with main_mod.db_conn() as conn:
             with conn.cursor() as cur:

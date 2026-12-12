@@ -16,7 +16,8 @@ from app.respuesta_chat import respuesta_estudiante, traza_decision  # noqa: E40
 from app.serena_pipeline import responder  # noqa: E402
 from tests.test_evaluador_diario import AnalizadorFalso  # noqa: E402
 
-CAMPOS_PERMITIDOS = {"respuesta", "tipo", "detener", "fuentes", "lineas", "sesion_id"}
+# Semana 12: «opciones» son los textos de los botones; no dicen como se decidio.
+CAMPOS_PERMITIDOS = {"respuesta", "tipo", "detener", "fuentes", "lineas", "opciones", "sesion_id"}
 PALABRAS_DE_TRAZA = ("reglas", "decision", "R1", "R2", "R3", "hechos", "prueba")
 
 

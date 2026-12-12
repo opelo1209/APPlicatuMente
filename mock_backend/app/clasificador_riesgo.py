@@ -316,6 +316,13 @@ DESESPERANZA_EXTREMA = [
     r"\bfuturo\b.{0,20}\bno\s+(?:tiene|hay)\s+nada\b",
     r"\bno\s+(?:le\s+)?veo\s+salida\b",
     r"\bme\s+odio\b",
+    # Semana 12 (bateria, 3.22-3.23): E2 lee estas frases como neutras y la
+    # racha negativa (R10) no se cumplia; en la Semana 8 si se exploraba.
+    # «Nada va a cambiar mi amistad» no cuenta (lleva objeto).
+    r"\bnada\s+va\s+a\s+cambiar\b(?!\s+(?:mi|tu|su|sus|mis|la|el|los|las|de|eso|esto)\b)",
+    r"\bsiempre\s+va\s+a\s+(?:ser|estar)\s+igual\b",
+    r"\bnunca\s+va\s+a\s+(?:mejorar|cambiar)\b",
+    r"\bya\s+no\s+tiene\s+(?:sentido|caso)\s+(?:esforzarme|intentarlo|seguir\s+intentando|echarle\s+ganas)\b",
 ]
 
 # Senales de despedida: la persona se comporta como si se estuviera

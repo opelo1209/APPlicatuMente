@@ -28,7 +28,7 @@ TURNOS_RACHA = 3  # turnos negativos seguidos (contando el actual) para R10
 SENAL_ALTA = "alta"
 SENAL_AMBIGUA = "ambigua"
 SENAL_NINGUNA = "ninguna"
-# Semana 11: tipo de la respuesta con la que Serena cierra una crisis (R19).
+# Semana 11: tipo de la respuesta con la que Serena cierra una crisis (R20).
 TIPO_CRISIS_ATENDIDA = "crisis_atendida"
 
 
