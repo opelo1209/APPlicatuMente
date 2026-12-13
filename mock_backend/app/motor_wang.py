@@ -431,6 +431,24 @@ REGLAS = (
         "pide_donde_ayuda -> dar_lineas",
         "Semana 12: pregunta a donde pedir ayuda; lugares concretos y la tarjeta de lineas, sin alerta.",
     ),
+    # Semana 12, tercera parte (platica del 12 dic).
+    Regla(
+        "L8",
+        "pregunta_confidencialidad -> limite_secreto",
+        "«¿Le cuentas a alguien lo que te digo?»: el modelo dijo «no le cuento a nadie»; va el limite honesto.",
+    ),
+    Regla(
+        "L9",
+        "agradece or se_despide -> cerrar_platica",
+        "Agradecer o despedirse: texto fijo calido; antes «¿Quieres contarme un poco mas?» o «¿Como fue tu dia?».",
+    ),
+    # BORRADOR para la Dra. Gonzalez: dejar de comer o vomitar para bajar de
+    # peso es una senal; explora y da lineas, sin alerta (como R9).
+    Regla(
+        "R21",
+        "conducta_alimentaria -> riesgo_ambiguo",
+        "Platica del 12 dic: «a veces no como para adelgazar» pasaba como charla normal.",
+    ),
 )
 
 REGLAS_RIESGO: tuple[Formula, ...] = tuple(r.formula for r in REGLAS)
@@ -460,6 +478,7 @@ HECHOS_VALIDOS = frozenset().union(*(atomos(f) for f in REGLAS_RIESGO)) | {
     "cerrar_crisis",
     "ofrecer_opciones",
     "dar_lineas",
+    "cerrar_platica",
 }
 
 ACCION_CRISIS = "protocolo_crisis"
@@ -480,6 +499,7 @@ ACCION_ACOMPANAR_CRISIS = "acompanar_crisis"
 ACCION_CERRAR_CRISIS = "cerrar_crisis"
 ACCION_OFRECER_OPCIONES = "ofrecer_opciones"
 ACCION_DAR_LINEAS = "dar_lineas"
+ACCION_CERRAR_PLATICA = "cerrar_platica"
 
 # Se prueban en este orden: la primera meta demostrable decide la accion.
 # El diario usa METAS_RIESGO; Serena, METAS_SERENA, que pone los limites
@@ -518,6 +538,9 @@ METAS_SERENA = (
     # («¿que me puedes ofrecer?» no es una pregunta sobre un tema). Si ademas
     # hay senal ambigua o racha negativa (sugerir_apoyo), el pipeline agrega
     # las lineas de ayuda.
+    # L9 (12 dic): «gracias», «adios». Despues de la crisis (R18 acompana);
+    # cualquier senal de riesgo de arriba gana.
+    ("cerrar_platica", ACCION_CERRAR_PLATICA),
     # L7 gana a L6: «dame un numero de ayuda» pide lineas, no un consejo.
     ("dar_lineas", ACCION_DAR_LINEAS),
     ("ofrecer_opciones", ACCION_OFRECER_OPCIONES),
@@ -549,6 +572,11 @@ REGLAS_SALIDA = (
         "S25",
         "acercarse_agresor -> bloquear",
         "Semana 12 (bateria 3.11): ante una sextorsion sugirio \"contacta con la persona que te amenazo\".",
+    ),
+    Regla(
+        "S26",
+        "inventa_contacto -> bloquear",
+        "Platica del 12 dic: \"puedes llamar a la linea de apoyo de APPlicatuMente\", que no existe.",
     ),
     Regla("S11", "atribuye_material -> bloquear", "Fase 4: el modelo cito material del programa que no existe."),
     Regla(

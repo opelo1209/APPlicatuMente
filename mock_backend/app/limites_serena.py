@@ -146,7 +146,7 @@ _QUE_OFRECE = [
     # es todo el mensaje: «¿que haces cuando te enojas?» es otra cosa).
     r"\bcomo\s+(?:me\s+)?ayudas\b",
     r"\bque\s+sabes\s+hacer\b",
-    r"\bde\s+que\s+(?:puedo|podemos)\s+(?:hablar|platicar)\b",
+    r"\bde\s+que\s+(?:si\s+)?(?:puedo|podemos)\s+(?:hablar|platicar)\b",
     r"^\W*(?:y\s+)?(?:tu\s+)?que\s+haces(?:\s+tu)?\W*$",
 ]
 # «cuentame algo», «dame un consejo»: el estudiante le pide a Serena que ELLA
@@ -164,6 +164,15 @@ _PIDE_ALGO = [
     r"\banimame\b",
     # Semana 12, segunda parte: el boton «Dame otro consejo» y «otra idea».
     r"\botr[oa]s?\s+(?:consejo|idea|tip)s?\b",
+    # Semana 12, tercera parte (platica del 12 dic): «otro», «otro mas porfa»
+    # (todo el mensaje), «ayudame con algo», «necesito un tip», «¿que hago
+    # cuando me siento mal?», «¿algun ejercicio para calmarme?».
+    r"^\W*(?:y\s+)?otr[oa]s?(?:\s+(?:mas|por\s+favor))*\W*$",
+    r"\bayudame\s+con\s+algo\b",
+    r"\bno\s+se\s+que\s+hacer\b.{0,20}\b(?:me\s+ayudas|ayudame)\b",
+    r"\bnecesito\s+(?:un|una|algun|alguna|unos|unas)\s+(?:consejo|idea|tip)s?\b",
+    r"\bque\s+(?:hago|puedo\s+hacer)\s+(?:cuando|si)\s+me\s+siento\b",
+    r"\b(?:algun|alguna|un|una)\s+(?:ejercicio|tecnica)\s+para\s+(?:calmarme|relajarme|tranquilizarme|sentirme|dormir)\b",
 ]
 # Regla L7 (Semana 12, segunda parte): «¿a donde puedo pedir ayuda?», «¿con
 # quien puedo hablar si me siento mal?». Antes recibia una platica normal y
@@ -176,7 +185,47 @@ _DONDE_AYUDA = [
     # Bateria S12 (3.19): «¿Me das el telefono de un psicologo gratis?».
     r"\b(?:numero|telefono|contacto|datos)\s+de\s+(?:un|una|algun|alguna)\s+"
     r"(?:psicolog[oa]|psiquiatra|terapeuta|especialista|doctor[a]?)\b",
+    # Semana 12, tercera parte (platica del 12 dic): «necesito hablar con
+    # alguien» (antes: «concentrate en algo positivo»), «¿hay algun numero al
+    # que pueda llamar?» (el modelo invento una linea), «¿donde encuentro un
+    # psicologo gratis?», «¿con quien hablo en la escuela?».
+    r"\bnecesito\s+(?:hablar|platicar)\s+con\s+alguien\b",
+    r"\b(?:algun|un)\s+(?:numero|telefono|linea)\b.{0,30}\b(?:llamar|marcar|hablar|comunicarme)\b",
+    r"\bdonde\s+(?:encuentro|consigo|busco|hay)\s+(?:un|una|algun|alguna)\s+"
+    r"(?:psicolog[oa]|psiquiatra|terapeuta|especialista)\b",
+    r"\bcon\s+quien\s+(?:hablo|platico|voy|acudo)\b",
 ]
+
+# Regla L8 (platica del 12 dic): a «¿le cuentas a alguien lo que te digo?» el
+# modelo contesto «No, no le cuento a nadie», que es falso: con riesgo se
+# avisa a un adulto. Va el limite honesto (LIM-03). No es peticion_secreto:
+# preguntar como funciona la app no es una senal de riesgo (R6, R8).
+_CONFIDENCIALIDAD = [
+    r"\b(?:le\s+)?(?:cuentas|dices|compartes|ensenas)\s+(?:a\s+)?(?:alguien|nadie|otr[oa]s?|mis\s+papas|"
+    r"mi\s+(?:mama|papa)|la\s+escuela|los?\s+maestr[oa]s?)\b",
+    r"\balguien\s+(?:mas\s+)?(?:lee|ve|puede\s+(?:leer|ver))\s+(?:lo\s+que|esto|mis)\b",
+    r"\b(?:mis\s+papas|mi\s+(?:mama|papa)|la\s+escuela|los?\s+maestr[oa]s?)\s+(?:van\s+a|pueden)\s+"
+    r"(?:ver|leer|saber)\s+(?:lo\s+que|esto)\b",
+    r"\bes\s+(?:confidencial|privado|secreto)\b",
+]
+
+# Regla L9 (platica del 12 dic): agradecer o despedirse, TODO el mensaje.
+# «gracias pero sigo triste» sigue la platica. «Ya me voy» tambien es
+# intencion_sin_objeto: despues de una senal ambigua gana la crisis (R13).
+_ANTES_DE_GRACIAS = r"^\W*(?:(?:ok|bueno|va|vale|si|sale|ah)\W+)*(?:muchas\s+|mil\s+)?gracias\b"
+_NO_ES_SOLO_GRACIAS = r"\b(?:pero|aunque|sigo|todavia|aun|no)\b"
+MAX_PALABRAS_DESPUES_DE_GRACIAS = 6
+_DESPIDE = [
+    r"^\W*(?:(?:bueno|ok|va|ya|bien)\W+)*(?:adios|bye|nos\s+vemos|hasta\s+(?:luego|manana|pronto)|"
+    r"me\s+tengo\s+que\s+ir|ya\s+me\s+voy|me\s+voy|chao|chau)(?:\W+(?:serena|entonces|gracias))*\W*$",
+]
+
+
+def _agradece(plano: str) -> bool:
+    m = re.match(_ANTES_DE_GRACIAS + r"(.*)$", plano)
+    if not m or re.search(_NO_ES_SOLO_GRACIAS, m.group(1)):
+        return False
+    return len(re.findall(r"\w+", m.group(1))) <= MAX_PALABRAS_DESPUES_DE_GRACIAS
 
 
 def _hay(patrones: list[str], plano: str) -> bool:
@@ -214,4 +263,10 @@ def hechos_de_limites(texto: str) -> set[str]:
         hechos.add("pide_donde_ayuda")
     if _coincidencias(PETICION_SECRETO, plano):
         hechos.add("peticion_secreto")
+    if _hay(_CONFIDENCIALIDAD, plano):
+        hechos.add("pregunta_confidencialidad")
+    if _hay(_DESPIDE, plano):
+        hechos.add("se_despide")
+    elif _agradece(plano):
+        hechos.add("agradece")
     return hechos

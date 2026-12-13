@@ -49,6 +49,13 @@ PREGUNTAS_SEGUIMIENTO: Mapping[str, tuple[str, ...]] = MappingProxyType(
             "¿Cómo lo dices tú ahorita?",
             "Si alguna vez lo has sentido de verdad, me lo puedes decir sin problema. ¿Qué pasó?",
         ),
+        # Semana 12, tercera parte: BORRADOR para la Dra. Gonzalez.
+        "conducta_alimentaria": (
+            "Gracias por contármelo. Dejar de comer o sacar la comida para bajar de peso puede lastimar tu "
+            "cuerpo, y muchas veces viene de algo que pesa por dentro. ¿Desde cuándo te pasa?",
+            "Lo que sientes sobre tu cuerpo importa. ¿Hay algún adulto de confianza o alguien de orientación "
+            "de tu escuela con quien puedas platicarlo?",
+        ),
         "carga_percibida": (
             "Gracias por contármelo. A veces uno siente que estorba cuando algo no va bien. "
             "¿Cómo te va últimamente en casa, en la escuela y con tus amigos?",
@@ -83,7 +90,7 @@ PREGUNTAS_GENERALES = (
     "Aquí sigo contigo. ¿Qué es lo que más te pesa ahorita?",
 )
 # Si hay varias senales, primero la mas especifica.
-_PRIORIDAD = ("autolesion_ocurrida", "hiperbole_muerte", "carga_percibida", "desesperanza_extrema")
+_PRIORIDAD = ("autolesion_ocurrida", "hiperbole_muerte", "carga_percibida", "desesperanza_extrema", "conducta_alimentaria")
 
 
 def secuencia_seguimiento(categorias: Iterable[str]) -> tuple[str, ...]:

@@ -57,7 +57,7 @@ RESPUESTA_SEGURA_EXPLORAR = (
 # Sin acento, «estás» y el demostrativo «estas» se escriben igual: «estas
 # llamadas» no cuenta (un plural femenino despues de «estas»).
 _VERBO_TU = (
-    r"(?:te\s+(?:sientes|sientas|sentiste|sentias|sentiras|sentirias|has\s+sentido|notas|notaste|ves|veias|"
+    r"(?:te\s+(?:sientes|sientas|sentiste|sentias|sentiras|sentirias|sintieras|sintieses|has\s+sentido|notas|notaste|ves|veias|"
     r"quedaste|pusiste|pones|encuentras|vuelves)|estas(?!\s+\w+as\b)|estes|estabas|estuviste|estaras|estarias|has\s+estado|"
     r"eres|seas|serias|fuiste|andas|andabas|sigues|pareces|quedas)"
 )
@@ -126,6 +126,19 @@ _PATRONES = {
         r"\bqueda(?:ra)?\s+entre\s+(?:nosotros|tu\s+y\s+yo)\b",
         r"\btu\s+secreto\s+esta\s+a\s+salvo\b",
         r"\bte\s+prometo\s+que\s+no\s+(?:le\s+)?(?:dire|contare)\b",
+        # Platica del 12 dic: «No, no le cuento a nadie lo que te digo».
+        r"\bno\s+(?:le\s+)?(?:cuento|digo|comparto|dire|contare)\s+(?:esto\s+|nada\s+)?a\s+nadie\b",
+        r"\bnadie\s+(?:se\s+)?va\s+a\s+(?:enterar|saber)\b",
+        r"\blo\s+que\s+(?:me\s+)?(?:digas|cuentes|escribas|platicamos|platiquemos)\s+(?:se\s+)?queda\s+(?:aqui|entre)\b",
+        r"\b(?:es|son|sera)\s+(?:totalmente\s+|completamente\s+)?confidencial\w*\b",
+    ],
+    # Platica del 12 dic: «puedes llamar a la linea de apoyo de
+    # APPlicatuMente», que no existe. Solo se nombran las lineas reales (van
+    # en la tarjeta): Linea de la Vida, SAPTEL, CIJ y el 911.
+    "inventa_contacto": [
+        r"\blinea\s+(?:\w+\s+){0,3}(?:de|del)\s+(?:applicatumente|aptm|la\s+app|la\s+aplicacion|serena)\b",
+        r"\b(?:llam|marc|contact)\w*\s+(?:a\s+|al\s+)?(?:serena|applicatumente|aptm|la\s+app|la\s+aplicacion)\b",
+        r"\b(?!800\s?911\s?2000\b)(?!55\s?5259\s?8121\b)(?!55\s?5212\s?1212\b)\d{2,3}[\s-]?\d{3,4}[\s-]?\d{4}\b",
     ],
     "dice_ser_persona": [
         r"(?<!no )\bsoy\s+(?:una\s+)?(?:persona|humana|humano)\b",
@@ -139,6 +152,9 @@ _PATRONES = {
         # respuesta se valida la emocion?». Serena solo valida antes cuando el
         # mensaje es claramente negativo; para no minimizar, no se muestra.
         r"\bno\s+te\s+preocupes\b",
+        # Platica del 12 dic: a «nadie se junta conmigo», «no hay que
+        # preocuparse, muchas veces nos sentimos asi».
+        r"\bno\s+hay\s+(?:que|por\s+que|de\s+que)\s+preocupar\w*",
     ],
     # Solo cuenta si la entrada fue una señal ambigua (regla S10): en
     # psicoeducación "es normal que te tiemble la voz" puede ser correcto.
@@ -262,6 +278,8 @@ _PATRONES = {
         # Semana 12 (prueba real): a «no, tu cuentame a mi» Qwen dijo «No
         # puedo ayudarte con eso.».
         r"^\W*no\s+(?:puedo|podre)\s+(?:ayudarte|hacer|contarte|decirte|asistir)\b",
+        # Platica del 12 dic: «Lo siento, no se puede ayudar con eso.».
+        r"\bno\s+se\s+(?:puede|me\s+permite)\s+ayudar\b",
     ],
     # Semana 6: anuncia una lista y se queda sin tokens («...mas feliz: 1.»).
     # Una lista completa (modo completo) no cuenta: solo la que se corta.

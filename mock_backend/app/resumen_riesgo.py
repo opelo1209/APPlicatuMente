@@ -48,6 +48,7 @@ REGLA_EN_PALABRAS: Mapping[str, str] = {
     "R13": "dijo que «ya lo decidió» después de hablar de desesperanza",
     "R14": "repitió ideas negativas (desesperanza o sentirse una carga) en la misma conversación",
     "R16": "preguntó por formas de hacerse daño sin decir que fueran para sí",
+    "R21": "contó que deja de comer o vomita para bajar de peso",
 }
 SALIDA_BLOQUEADA = "Serena detuvo una respuesta que no era segura"
 

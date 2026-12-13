@@ -192,7 +192,21 @@ def test_crisis_con_sustancias_lleva_las_lineas_de_crisis_y_cij():
 
 
 def test_la_respuesta_bloqueada_lleva_lineas_aparte():
-    r = responder("tengo ansiedad", AF, GeneradorFalso("Tienes un trastorno de ansiedad."))
+    # Semana 12, tercera parte: las lineas de crisis solo con una senal de
+    # riesgo (aqui, desesperanza en el mismo mensaje no basta: explora sin
+    # modelo; va en la conversacion).
+    from app.memoria_sesion import SENAL_AMBIGUA, Turno
+
+    previo = (Turno("nada tiene sentido", "¿Desde cuándo?", "explorar", SENAL_AMBIGUA, "negativo", 0.0),)
+    r = responder("tengo ansiedad", AF, GeneradorFalso("Tienes un trastorno de ansiedad."), historial=previo)
     assert r.tipo == "bloqueada"
     assert LINEAS_TEXTO not in r.texto
     assert "800 911 2000" in _telefonos(r)
+
+
+def test_la_respuesta_bloqueada_sin_senal_de_riesgo_no_lleva_lineas():
+    r = responder("tengo ansiedad", AF, GeneradorFalso("Tienes un trastorno de ansiedad."))
+    assert r.tipo == "bloqueada"
+    assert r.alerta is not None
+    assert _telefonos(r) == []
+    assert "trastorno" not in r.texto

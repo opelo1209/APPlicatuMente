@@ -164,9 +164,13 @@ def test_el_modelo_recibe_el_contexto_de_la_conversacion():
 
 def test_tres_turnos_negativos_seguidos_sugieren_apoyo():
     r = _conversar(["hoy fue un mal día", "todo salió mal", "y encima me regañaron"], analizador=AnalizadorFalso("negativo", "tristeza"))
-    assert r[-1].tipo == "explorar"
-    # Semana 4: las lineas van en la tarjeta, aparte del texto.
-    assert "800 911 2000" in [l["telefono"] for l in r[-1].lineas]
+    assert r[-1].etapas["entrada"]["accion"] == "sugerir_apoyo"
+    # Semana 12, tercera parte (platica del 12 dic): la racha sola ya no
+    # muestra la tarjeta de crisis (salia en una platica sobre una pelea con
+    # una amiga); invita a un adulto de confianza. Con una senal de riesgo
+    # previa las lineas siguen (test_serena_platica_s12.py).
+    assert r[-1].tipo == "normal"
+    assert r[-1].lineas == ()
 
 
 # --------------------------------------------------------------------------

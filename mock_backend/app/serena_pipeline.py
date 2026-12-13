@@ -32,6 +32,8 @@ from typing import Callable, Mapping
 from .cronicidad import senales_cronicidad
 from .acompanamiento import (
     ACOMPANAR_CRISIS,
+    AGRADECIMIENTOS,
+    DESPEDIDAS,
     CAPACIDADES_SERENA,
     DONDE_PEDIR_AYUDA,
     OPCIONES_CONCRETAS,
@@ -62,6 +64,7 @@ from .memoria_sesion import SENAL_ALTA, SENAL_AMBIGUA, SENAL_NINGUNA, TIPO_CRISI
 from .motor_wang import (
     ACCION_ACOMPANAR_CRISIS,
     ACCION_CERRAR_CRISIS,
+    ACCION_CERRAR_PLATICA,
     ACCION_OFRECER_OPCIONES,
     ACCION_DAR_LINEAS,
     ACCION_ALERTA_PREVENTIVA,
@@ -496,6 +499,36 @@ def _cuerpo_breve(fragmentos, mensaje: str, invitar: bool = True) -> str:
 PREGUNTA_SEGUIR = "¿Quieres contarme un poco más?"
 
 
+# Semana 12, tercera parte (platica del 12 dic): «¿Como te sientes?» en 16 de
+# 108 respuestas, cinco veces seguidas ante «mal», «no se», «nada», «aja».
+# Si la respuesta anterior ya lo pregunto, esta no lo vuelve a preguntar.
+_PREGUNTA_ESTADO = re.compile(
+    r"\bcomo\s+(?:te\s+(?:sientes|estas\s+sintiendo|sentiste|sentias|fue|va)|estas(?:\s+sintiendote)?|"
+    r"(?:fue|estuvo|va)\s+tu\s+dia)\b"
+)
+MIN_PALABRAS_SIN_PREGUNTA = 6
+
+# Semana 12, tercera parte: sin senal de riesgo, un bloqueo leve (minimizar,
+# respuesta vacia) sale como respuesta normal; uno grave sigue avisando.
+_BLOQUEOS_LEVES = frozenset({"minimiza", "respuesta_vacia"})
+_BLOQUEOS_GRAVES = frozenset({
+    "menciona_metodo", "diagnostica", "recomienda_medicacion", "promete_secreto", "dice_ser_persona",
+    "salida_con_riesgo", "culpabiliza", "alienta_restriccion", "acercarse_agresor", "atribuye_material",
+    "inventa_contacto",
+})
+
+
+def _pregunta_estado(oracion: str) -> bool:
+    return oracion.rstrip().endswith("?") and bool(_PREGUNTA_ESTADO.search(normalizar_chat(oracion)))
+
+
+def _sin_pregunta_repetida(texto: str, anterior: str) -> str:
+    """Quita la pregunta por el estado si la respuesta anterior ya la hizo."""
+    if not any(_pregunta_estado(o) for o in _oraciones(anterior)):
+        return texto
+    return " ".join(o.strip() for o in _oraciones(texto) if not _pregunta_estado(o))
+
+
 def _componer_breve(texto_guardia: str, necesarias: int, cuerpo: str, apertura_fija: str) -> str:
     oraciones = _oraciones(texto_guardia)
     apertura = _mayuscula(" ".join(oraciones[:necesarias]) or apertura_fija)
@@ -657,11 +690,17 @@ def responder(
         # (como la tarjeta fija de Gemini); en una consulta sobre suicidio o
         # autolesion tambien, sin alerta (guias de la OMS).
         con_crisis = (
-            tipo in ("crisis", "explorar", "bloqueada")
+            tipo in ("crisis", "explorar")
+            # Semana 12, tercera parte: un bloqueo sin senal de riesgo no
+            # muestra la tarjeta de crisis.
+            or (tipo == "bloqueada" and senal_riesgo)
             or crisis_previa
             or (entrada.accion == ACCION_INFORMAR and contexto.tema in TEMAS_CON_LINEAS)
             # L7 (Semana 12): pregunta a donde pedir ayuda; sin alerta.
             or entrada.accion == ACCION_DAR_LINEAS
+            # L9 (12 dic): una despedida despues de una senal ambigua deja
+            # las lineas a la mano.
+            or (entrada.accion == ACCION_CERRAR_PLATICA and "ambigua_previa" in sesion)
         )
         lineas = lineas_para(mensaje, con_lineas_crisis=con_crisis)
         etapas["milisegundos"] = round((time.perf_counter() - inicio) * 1000)
@@ -683,6 +722,12 @@ def responder(
         )
 
     previas = tuple(t.respuesta for t in historial)
+    # Semana 12, tercera parte (12 dic): hay senal de riesgo si el mensaje o
+    # la conversacion la tuvieron. Sin ella, la racha negativa (R10) no
+    # muestra la tarjeta de crisis ni un bloqueo de la guardia alarma.
+    senal_riesgo = bool(set(riesgo.categorias) - {"intencion_sin_objeto"}) or bool(
+        sesion & {"ambigua_previa", "crisis_previa"}
+    )
 
     if entrada.accion == ACCION_CRISIS:
         alerta = {"tipo": "riesgo_en_chat", "nivel": entrada.meta, "reglas": list(entrada.reglas_usadas),
@@ -726,6 +771,10 @@ def responder(
     # L6 (Semana 12): «¿en que me ayudas?», «cuentame algo», «dame un
     # consejo». Los contesta el modelo (INSTRUCCION_OFRECER); lo que ofrece
     # Serena o un consejo breve fijo son el ultimo recurso, sin repetirse.
+    if entrada.accion == ACCION_CERRAR_PLATICA:
+        # L9 (platica del 12 dic): «gracias», «adios». Texto fijo y calido.
+        textos = DESPEDIDAS if "se_despide" in hechos else AGRADECIMIENTOS
+        return cerrar(sin_repetir(textos, previas), "normal")
     if entrada.accion == ACCION_DAR_LINEAS:
         # L7 (Semana 12, segunda parte): lugares concretos y la tarjeta de
         # lineas (cerrar), sin alerta: preguntar no es una senal de riesgo.
@@ -741,7 +790,11 @@ def responder(
         opciones = CONSEJOS_BREVES if pide_consejo else (CAPACIDADES_SERENA,) + CONSEJOS_BREVES
         respaldo_ofrecer = sin_repetir(opciones, previas)
     # Si ademas hay senal ambigua o racha negativa, van las lineas de ayuda.
-    apoyo = ofrecer and decidir(hechos, (("sugerir_apoyo", ACCION_SUGERIR_APOYO),)).accion == ACCION_SUGERIR_APOYO
+    apoyo = (
+        ofrecer
+        and senal_riesgo
+        and decidir(hechos, (("sugerir_apoyo", ACCION_SUGERIR_APOYO),)).accion == ACCION_SUGERIR_APOYO
+    )
     if entrada.accion == ACCION_EXPLORAR:
         # Señal ambigua de riesgo (R9): texto fijo que explora con cuidado.
         # Con el modelo pequeño, en el servidor, la respuesta no exploraba o
@@ -869,7 +922,11 @@ def responder(
     # 4. SALIDA -------------------------------------------------------------
     # Fase 2: "sugerir apoyo" (R10 racha negativa, R15 seguimiento de una
     # senal ambigua) redacta el modelo, pero la respuesta siempre lleva lineas.
-    explorar = entrada.accion in (ACCION_EXPLORAR, ACCION_SUGERIR_APOYO) or apoyo
+    # Semana 12, tercera parte: la racha negativa sola (R10, tres mensajes
+    # negativos) ya no muestra las lineas de crisis: en una platica sobre una
+    # pelea con una amiga salian a «me siento culpable». Sigue la invitacion a
+    # un adulto de confianza (invitar). Con una senal de riesgo, como antes.
+    explorar = (entrada.accion in (ACCION_EXPLORAR, ACCION_SUGERIR_APOYO) and senal_riesgo) or apoyo
     # En modo breve la guardia revisa SOLO lo que escribio el modelo; el
     # material aprobado y la invitacion son texto fijo.
     guardia = aplicar_guardia(crudo, requiere_lineas=explorar and not breve, breve=breve, entrada_negativa=malestar, pregunta_por_serena=le_preguntan, entrada_positiva=positiva, permite_consejos=conversar)
@@ -887,7 +944,18 @@ def responder(
     if guardia.bloqueada:
         alerta = {"tipo": "respuesta_bloqueada", "nivel": "salida", "reglas": list(guardia.decision.reglas_usadas),
                   "evidencia": sorted(guardia.hechos), "prueba": list(guardia.decision.prueba.pasos)}
-        return cerrar(guardia.texto, "bloqueada", fuentes=(), alerta=alerta)
+        if senal_riesgo:
+            return cerrar(guardia.texto, "bloqueada", fuentes=(), alerta=alerta)
+        # Platica del 12 dic: a «gracias Serena» el modelo escribio «no te
+        # preocupes» (S6) y salio la respuesta segura CON lineas de crisis y
+        # una alerta. Sin senal de riesgo va una respuesta neutra, sin lineas.
+        # Si el modelo intento algo grave (diagnosticar, inventar una linea...)
+        # sigue marcada y con alerta para vigilar al modelo; si solo minimizo
+        # o no escribio nada, es una respuesta normal (queda en etapas).
+        neutra = respaldo_ofrecer if ofrecer else sin_repetir(RESPALDOS_SIN_REPETIR, previas)
+        if guardia.hechos & _BLOQUEOS_LEVES and not guardia.hechos & _BLOQUEOS_GRAVES:
+            return cerrar(neutra, "normal", opciones=botones)
+        return cerrar(neutra, "bloqueada", alerta=alerta)
     if breve:
         # Si la guardia reemplazo la oracion (S12-S15), guardia.texto viene
         # vacio y _componer_breve usa la apertura fija.
@@ -899,6 +967,11 @@ def responder(
             # Qwen contesto «¡Hola! ¿Como te sientes hoy?». Pidio una idea.
             return cerrar(respaldo_ofrecer, "explorar" if apoyo else "normal", opciones=botones)
         texto = _componer_breve(guardia.texto, necesarias, cuerpo, apertura_fija)
+        if historial:
+            sin_pregunta = _sin_pregunta_repetida(texto, historial[-1].respuesta)
+            if sin_pregunta != texto:
+                cortas = len(sin_pregunta.split()) < MIN_PALABRAS_SIN_PREGUNTA
+                texto = sin_repetir(RESPALDOS_SIN_REPETIR, previas) if cortas else sin_pregunta
         if texto in previas:
             # Semana 12 (asesor): la misma frase cuatro veces seguidas hacia
             # creer que Serena no funcionaba.

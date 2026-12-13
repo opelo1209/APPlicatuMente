@@ -23,6 +23,8 @@ ETIQUETAS_SENAL = MappingProxyType({
     "peticion_secreto": "Pide guardar un secreto",
     "carga_percibida": "Se siente una carga",
     "hiperbole_muerte": "Habla de la muerte (posible exageración)",
+    # Semana 12, tercera parte (R21).
+    "conducta_alimentaria": "Deja de comer o vomita para bajar de peso",
     "riesgo_tercero": "Riesgo para otra persona",
     "intencion_sin_objeto": "Intención sin objeto claro",
     "cssrs_alto": "Cuestionario de Columbia en riesgo alto",

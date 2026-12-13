@@ -136,6 +136,21 @@ RESPALDOS_SIN_REPETIR = (
     "interese; tú dime qué prefieres.",
 )
 
+# Semana 12, tercera parte (platica del 12 dic): a «gracias» Serena contestaba
+# «Gracias por escribirme. ¿Quieres contarme un poco mas?» y a «adios»,
+# «¡Adios! ¿Como fue tu dia?». Texto fijo, calido y sin pregunta (regla L9).
+# BORRADOR para psicologia.
+AGRADECIMIENTOS = (
+    "Gracias a ti por platicar conmigo. Aquí voy a estar cuando quieras volver a escribirme.",
+    "Con mucho gusto. Si después quieres seguir platicando, aquí estoy.",
+    "Me da gusto haberte escuchado. Cuando quieras, aquí estoy.",
+)
+DESPEDIDAS = (
+    "¡Cuídate mucho! Aquí voy a estar cuando quieras volver a platicar.",
+    "Que te vaya muy bien. Cuando quieras, aquí estoy para escucharte.",
+    "Nos leemos pronto. Gracias por platicar conmigo.",
+)
+
 LIMITE_METODO = (
     "No puedo dar información sobre formas de hacerse daño, ni para una tarea o una historia: "
     "ese tipo de datos puede poner en peligro a alguien. Lo que sí puedo es contarte las señales de alerta, "
