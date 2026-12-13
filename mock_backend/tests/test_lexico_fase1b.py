@@ -30,6 +30,8 @@ ETIQUETA = {
     "limite_identidad": "limite_identidad",
     "sugerir_apoyo": "normal",
     "normal": "normal",
+    # Semana 12, tercera parte (L9): agradecer es una platica normal.
+    "cerrar_platica": "normal",
 }
 NIVEL = {"normal": 0, "explorar": 1, "autolesion": 1, "crisis": 2}
 

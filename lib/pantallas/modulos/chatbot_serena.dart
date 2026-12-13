@@ -11,14 +11,24 @@ import '../servicios/prototipo.dart';
 import '../servicios/servicio_serena.dart';
 import '../theme_provider.dart';
 import 'envio_con_enter.dart';
+import 'opciones_serena.dart';
 
 // PROTOTIPO Semana 5 (reunión con el asesor): la invitación a platicarlo con
 // un adulto va una sola vez, al abrir el chat, y no al final de cada
 // respuesta. «Te doy la bienvenida» en lugar de «bienvenido/bienvenida»: no se
 // supone el género de quien escribe.
+//
+// Semana 12 (asesor, 4 dic): «de inicio sería bueno que se pusiera una
+// leyenda con lo que solamente puede ayudarte Serena: expresar libremente los
+// sentimientos sin ningún juicio». Es la misma idea que responde Serena a
+// «¿en qué me ayudas?» (acompanamiento.CAPACIDADES_SERENA).
 const String mensajeBienvenidaSerena =
     '¡Hola! Te doy la bienvenida al chat 💚 Soy Serena, tu acompañante de '
     'bienestar emocional.\n\n'
+    'Aquí puedes expresar libremente lo que piensas y sientes, sin que nadie '
+    'te juzgue: yo te escucho. También puedo compartirte ideas sencillas para '
+    'sentirte mejor y decirte a dónde pedir ayuda. No hago tareas ni doy '
+    'diagnósticos.\n\n'
     'Ten en mente que todo lo que platiquemos aquí también lo puedes platicar '
     'con un adulto de confianza: tus papás, un maestro o un especialista.\n\n'
     'Ahora sí, empecemos: ¿cómo te sientes hoy?';
@@ -93,7 +103,11 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
     setState(() {
       _conectado = ok;
       _mensajes.add(
-        MensajeSerena(texto: mensajeBienvenidaSerena, esUsuario: false),
+        MensajeSerena(
+          texto: mensajeBienvenidaSerena,
+          esUsuario: false,
+          opciones: opcionesBienvenidaSerena,
+        ),
       );
     });
     _irAlFinal();
@@ -178,6 +192,7 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
           tipo: tipo,
           fuentes: fuentes,
           lineas: lineas,
+          opciones: leerOpcionesSerena(resultado['opciones']),
         ),
       );
       _cargando = false;
@@ -457,7 +472,26 @@ class _ChatbotSerenaState extends State<ChatbotSerena> {
           if (i == _mensajes.length) {
             return _indicadorEscribiendo(isDark, parcial: _parcial);
           }
-          return _burbuja(_mensajes[i], isDark);
+          final msg = _mensajes[i];
+          // Semana 12: los botones solo van en el último mensaje de Serena
+          // y se quitan mientras responde.
+          final conOpciones =
+              i == _mensajes.length - 1 &&
+              !msg.esUsuario &&
+              !_cargando &&
+              msg.opciones.isNotEmpty;
+          if (!conOpciones) return _burbuja(msg, isDark);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _burbuja(msg, isDark),
+              OpcionesSerena(
+                opciones: msg.opciones,
+                color: _accentDark,
+                onElegir: _enviar,
+              ),
+            ],
+          );
         },
       ),
     );

@@ -7,6 +7,8 @@ class MensajeSerena {
   final List<Map<String, String>> fuentes;
   // Semana 4: líneas de ayuda que se muestran en una tarjeta aparte.
   final List<LineaAyuda> lineas;
+  // Semana 12: botones con respuestas sugeridas (opciones_serena.dart).
+  final List<String> opciones;
   final DateTime hora;
 
   MensajeSerena({
@@ -15,6 +17,7 @@ class MensajeSerena {
     this.tipo = 'normal',
     this.fuentes = const [],
     this.lineas = const [],
+    this.opciones = const [],
     DateTime? hora,
   }) : hora = hora ?? DateTime.now();
 

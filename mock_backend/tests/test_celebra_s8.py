@@ -136,7 +136,8 @@ def test_serena_no_felicita_un_mensaje_que_no_es_claramente_positivo():
     g = GeneradorFalso("¡Felicidades por tu decisión! ¿Cómo te sientes sobre este cambio?")
     r = responder("Hoy salimos temprano de la escuela.", AnalizadorFalso("positivo", "otra", 0.55), g)
     assert "Felicidades" not in r.texto
-    assert r.texto.startswith(APERTURA_NEUTRA)
+    # Semana 12: solo se quita la oracion que celebra; la pregunta se queda.
+    assert "¿Cómo te sientes sobre este cambio?" in r.texto
 
 
 def test_serena_si_celebra_un_mensaje_claramente_positivo():

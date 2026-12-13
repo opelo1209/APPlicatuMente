@@ -26,6 +26,14 @@ void main() {
       expect(mensajeBienvenidaSerena, contains('especialista'));
     });
 
+    // Semana 12 (asesor): leyenda de lo que Serena puede hacer.
+    test('dice desde el inicio lo que Serena puede hacer', () {
+      expect(mensajeBienvenidaSerena, contains('expresar libremente'));
+      expect(mensajeBienvenidaSerena, contains('sin que nadie te juzgue'));
+      expect(mensajeBienvenidaSerena, contains('ideas sencillas'));
+      expect(mensajeBienvenidaSerena, contains('No hago tareas'));
+    });
+
     test('no supone el género de quien escribe', () {
       expect(mensajeBienvenidaSerena, contains('Te doy la bienvenida'));
       expect(mensajeBienvenidaSerena, isNot(contains('Bienvenido')));

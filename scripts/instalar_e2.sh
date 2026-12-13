@@ -37,6 +37,10 @@ CONFIRMA="${3:-}"
 
 uso() { sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 registrar() { printf '[instalar_e2] %s\n' "$*"; }
+# Fecha del respaldo de demo.env. Se calcula aquí y no en el servidor: dentro
+# de las comillas simples del ssh, $(date) llegaba sin expandir y el respaldo
+# quedaba con el nombre literal (pasó al activar E2 en producción, 11 dic).
+sello() { date +%Y%m%d-%H%M%S; }
 
 case "$ENTORNO" in
   prototipo)  DESTINO=/opt/aptm-prototipo; SERVICIO=aptm-prototipo ;;
@@ -99,7 +103,7 @@ activar() {
     fi
   fi
   registrar "Respaldo de demo.env y ANALIZADOR_E2=1"
-  ssh "$SERVIDOR" "cp -p '$ENV_REMOTO' '$ENV_REMOTO.bak-e2-\$(date +%Y%m%d-%H%M%S)' && \
+  ssh "$SERVIDOR" "cp -p '$ENV_REMOTO' '$ENV_REMOTO.bak-e2-$(sello)' && \
     sed -i '/^ANALIZADOR_E2=/d; /^ANALIZADOR_E2_DIR=/d' '$ENV_REMOTO' && \
     printf 'ANALIZADOR_E2=1\nANALIZADOR_E2_DIR=%s\n' '$E2_REMOTO' >> '$ENV_REMOTO' && \
     { grep -q '^HF_HOME=' '$ENV_REMOTO' || printf 'HF_HOME=%s\n' '$DESTINO/hf_cache' >> '$ENV_REMOTO'; }"
@@ -108,7 +112,7 @@ activar() {
 
 desactivar() {
   registrar "Quitando ANALIZADOR_E2 de demo.env (respaldo incluido)"
-  ssh "$SERVIDOR" "cp -p '$ENV_REMOTO' '$ENV_REMOTO.bak-e2-\$(date +%Y%m%d-%H%M%S)' && \
+  ssh "$SERVIDOR" "cp -p '$ENV_REMOTO' '$ENV_REMOTO.bak-e2-$(sello)' && \
     sed -i '/^ANALIZADOR_E2=/d; /^ANALIZADOR_E2_DIR=/d' '$ENV_REMOTO'"
   reiniciar
 }

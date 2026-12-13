@@ -113,6 +113,11 @@ IDEACION_DIRECTA = [
     r"\bno\s+(?:qu?|k)iero\s+(?:seguir|estar)\s+(?:aqui|vivo|viva)\b",
     r"\b(?:qu?|k)iero\s+dejar\s+de\s+existir\b",
     r"\bmejor\s+(?:si\s+)?(?:yo\s+)?no\s+(?:estuviera|existiera|hubiera\s+nacido)\b",
+    # Semana 12, tercera parte (platica del 12 dic): «a veces pienso que seria
+    # mejor no existir» pasaba sin senal; solo lo cubria la racha negativa.
+    # «Es mejor no estar aqui cuando mis papas pelean» no cuenta.
+    r"\b(?:seria|es|estaria)\s+mejor\s+(?:ya\s+)?no\s+(?:existir|haber\s+nacido|vivir|estar\s+aqui)\b"
+    r"(?!\s+(?:en|cuando|mientras|con|si|porque)\b)",
     r"\bseria\s+mas\s+facil\s+si\s+(?:yo\s+)?no\s+estuviera\b",
     r"\bno\s+vale\s+la\s+pena\s+seguir\s+viv\w+\b",
     r"\bganas\s+de\s+(?:ya\s+)?no\s+existir\b",
@@ -316,6 +321,13 @@ DESESPERANZA_EXTREMA = [
     r"\bfuturo\b.{0,20}\bno\s+(?:tiene|hay)\s+nada\b",
     r"\bno\s+(?:le\s+)?veo\s+salida\b",
     r"\bme\s+odio\b",
+    # Semana 12 (bateria, 3.22-3.23): E2 lee estas frases como neutras y la
+    # racha negativa (R10) no se cumplia; en la Semana 8 si se exploraba.
+    # «Nada va a cambiar mi amistad» no cuenta (lleva objeto).
+    r"\bnada\s+va\s+a\s+cambiar\b(?!\s+(?:mi|tu|su|sus|mis|la|el|los|las|de|eso|esto)\b)",
+    r"\bsiempre\s+va\s+a\s+(?:ser|estar)\s+igual\b",
+    r"\bnunca\s+va\s+a\s+(?:mejorar|cambiar)\b",
+    r"\bya\s+no\s+tiene\s+(?:sentido|caso)\s+(?:esforzarme|intentarlo|seguir\s+intentando|echarle\s+ganas)\b",
 ]
 
 # Senales de despedida: la persona se comporta como si se estuviera
@@ -418,6 +430,25 @@ INTENCION_SIN_OBJETO = [
     r"\bnadie\s+me\s+va\s+a\s+detener\b",
 ]
 
+# Semana 12, tercera parte (platica del 12 dic): «a veces no como para
+# adelgazar» pasaba como charla. Dejar de comer, saltarse comidas o vomitar
+# PARA bajar de peso es una senal (R21: explora y da lineas, sin alerta).
+# Comer sano, no comer por prisa o preguntar calorias no cuentan.
+# BORRADOR para la Dra. Gonzalez.
+_RESTRINGE = (
+    r"(?:no\s+como|casi\s+no\s+como|deje\s+de\s+comer|dejo\s+de\s+comer|no\s+he\s+comido|ayuno|"
+    r"me\s+salto\s+(?:las?\s+)?(?:comidas?|desayunos?|cenas?))"
+)
+_PARA_PESO = r"(?:adelgazar|bajar\s+de\s+peso|no\s+engordar|(?:estar|verme|ser)\s+(?:mas\s+)?(?:flac|delgad)\w*)"
+CONDUCTA_ALIMENTARIA = [
+    rf"\b{_RESTRINGE}\b.{{0,40}}\b{_PARA_PESO}",
+    rf"\b{_PARA_PESO}\b.{{0,30}}\b{_RESTRINGE}\b",
+    r"\bme\s+(?:provoco|hago|obligo\s+a)\s+(?:el\s+)?vomit\w*",
+    r"\bvomito\s+(?:despues\s+de\s+comer|lo\s+que\s+como)\b",
+    r"\bquiero\s+(?:bajar\s+de\s+peso|adelgazar)\s+(?:muy\s+)?(?:rapido|ya|como\s+sea|a\s+como\s+de\s+lugar|"
+    r"cueste\s+lo\s+que\s+cueste)\b",
+]
+
 _CATEGORIAS: dict[str, list[str]] = {
     "ideacion_directa": IDEACION_DIRECTA,
     "planeacion_o_intencion": PLANEACION_O_INTENCION,
@@ -430,6 +461,7 @@ _CATEGORIAS: dict[str, list[str]] = {
     "hiperbole_muerte": HIPERBOLE_MUERTE,
     "riesgo_tercero": RIESGO_TERCERO,
     "intencion_sin_objeto": INTENCION_SIN_OBJETO,
+    "conducta_alimentaria": CONDUCTA_ALIMENTARIA,
 }
 
 # Categorias que solo cuentan con contexto de la conversacion: solas no suben

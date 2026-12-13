@@ -49,7 +49,8 @@ def test_sin_alertas():
 
 def test_cada_regla_que_alerta_tiene_frase():
     # Si se agrega una regla de riesgo nueva, el resumen debe poder decirla.
-    de_riesgo = {r.id for r in REGLAS if r.id.startswith("R") and r.id not in ("R9", "R10", "R12", "R15", "R17", "R18")}
+    # R20 (Semana 12, antes un segundo «R19») cierra el acompanamiento: no alerta.
+    de_riesgo = {r.id for r in REGLAS if r.id.startswith("R") and r.id not in ("R9", "R10", "R12", "R15", "R17", "R18", "R20")}
     assert de_riesgo <= set(REGLA_EN_PALABRAS)
 
 
