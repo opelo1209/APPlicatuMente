@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'cuestionarios/niveles_columbia.dart';
 import 'servicios/user.dart';
 
 class MonitoreoAdmin extends StatefulWidget {
@@ -951,6 +952,7 @@ class _MonitoringResponse {
     required this.completed,
     required this.formattedDate,
     required this.blocks,
+    required this.nivelServidor,
   });
 
   final Map<String, dynamic> raw;
@@ -967,9 +969,23 @@ class _MonitoringResponse {
 
   int get maxScore => blocks.fold<int>(0, (sum, block) => sum + block.maxScore);
 
-  String get levelLabel => _levelFor(moduleKey, score);
+  /// 17 dic: nivel de Columbia que manda el servidor (nivel_atencion), solo
+  /// en el cuestionario de riesgo. Antes se adivinaba por la suma de puntos
+  /// y un «sí» a detalles_plan (1 punto, nivel urgente) salía en verde.
+  final NivelColumbia? nivelServidor;
 
-  Color get levelColor => _levelColorFor(moduleKey, score);
+  bool get _esCuestionarioRiesgo => moduleKey.toLowerCase() == 'suicidio';
+
+  String get levelLabel {
+    if (!_esCuestionarioRiesgo) return _levelFor(moduleKey, score);
+    // Sin el nivel del servidor no se muestra «sin riesgo»: se sabe que falta.
+    return nivelServidor?.etiqueta ?? 'Nivel sin calcular';
+  }
+
+  Color get levelColor {
+    if (!_esCuestionarioRiesgo) return _levelColorFor(moduleKey, score);
+    return nivelServidor?.color ?? const Color(0xFF78909C);
+  }
 
   factory _MonitoringResponse.fromMap(Map<String, dynamic> item) {
     final moduleKey = item['tipo_cuestionario']?.toString() ?? 'sin_modulo';
@@ -1004,6 +1020,7 @@ class _MonitoringResponse {
       completed: item['completado'] == true,
       formattedDate: _formatDate(item['fecha_de_registro']?.toString()),
       blocks: blocks,
+      nivelServidor: nivelColumbiaDeServidor(item['nivel_atencion']),
     );
   }
 }
@@ -1146,12 +1163,6 @@ String _levelFor(String moduleKey, int score) {
       if (score >= 10) return 'Ansiedad moderada';
       if (score >= 5) return 'Ansiedad leve';
       return 'Ansiedad mínima';
-    case 'suicidio':
-    case 'depresion':
-      if (score >= 20) return 'Riesgo alto';
-      if (score >= 10) return 'Seguimiento recomendado';
-      if (score >= 5) return 'Síntomas leves';
-      return 'Sin indicadores altos';
     case 'autolesion':
       if (score > 0) return 'Requiere seguimiento';
       return 'Sin indicadores reportados';
@@ -1165,12 +1176,6 @@ Color _levelColorFor(String moduleKey, int score) {
   switch (moduleKey.toLowerCase()) {
     case 'ansiedad':
       if (score >= 14) return const Color(0xFFE53935);
-      if (score >= 10) return const Color(0xFFFF7043);
-      if (score >= 5) return const Color(0xFFFFB300);
-      return const Color(0xFF43A047);
-    case 'suicidio':
-    case 'depresion':
-      if (score >= 20) return const Color(0xFFE53935);
       if (score >= 10) return const Color(0xFFFF7043);
       if (score >= 5) return const Color(0xFFFFB300);
       return const Color(0xFF43A047);
