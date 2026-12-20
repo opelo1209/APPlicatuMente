@@ -40,6 +40,17 @@ NivelColumbia nivelAtencion(NivelColumbia nivelCssrs, {required int phq9}) {
   return nivelCssrs;
 }
 
+/// 17 dic: el nivel que manda el servidor en /admin/monitoreo
+/// (nivel_atencion, calculado con nivel_atencion de niveles_columbia.py).
+/// null si no viene o no se reconoce.
+NivelColumbia? nivelColumbiaDeServidor(Object? valor) => switch (valor) {
+  'urgente' => NivelColumbia.urgente,
+  'comunitario' => NivelColumbia.comunitario,
+  'seguimiento' => NivelColumbia.seguimiento,
+  'sin_riesgo' => NivelColumbia.sinRiesgo,
+  _ => null,
+};
+
 extension NivelColumbiaUi on NivelColumbia {
   String get etiqueta => switch (this) {
     NivelColumbia.sinRiesgo => 'Sin indicadores',

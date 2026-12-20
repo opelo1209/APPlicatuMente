@@ -5,6 +5,9 @@ Se arma con crear_router_admin(...) recibiendo la conexion y el usuario
 actual de main.py.
 
 Semana 6: salio de main.py sin cambios.
+17 dic: cada respuesta del cuestionario de riesgo lleva nivel_atencion, el
+nivel de Columbia que deciden también las alertas a padres. Antes la app lo
+adivinaba por la suma de puntos y un «sí» a detalles_plan salía en verde.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from .config_cuestionarios import list_question_configs
 from .modelos_api import QuestionConfigUpdate
+from .niveles_columbia import nivel_atencion
 from .perfiles import PROFILE_TABLES, ROLE_CAPABILITIES, serialize
 
 
@@ -60,6 +64,17 @@ def list_questionnaires_by_profile(cur: Any, profile: str) -> list[dict[str, Any
     return rows
 
 
+def con_nivel_atencion(fila: dict[str, Any]) -> dict[str, Any]:
+    """Copia de la fila con nivel_atencion si es el cuestionario de riesgo
+    (C-SSRS y PHQ-9). Las demás filas se devuelven igual."""
+    if fila.get("tipo_cuestionario") != "suicidio":
+        return fila
+    respuestas = fila.get("respuestas")
+    if not isinstance(respuestas, dict):
+        respuestas = {}
+    return {**fila, "nivel_atencion": nivel_atencion(respuestas)}
+
+
 def crear_router_admin(db_conn: Callable[..., Any], current_user: Callable[..., Any]) -> APIRouter:
     router = APIRouter()
 
@@ -73,7 +88,10 @@ def crear_router_admin(db_conn: Callable[..., Any], current_user: Callable[..., 
 
         with db_conn() as conn:
             with conn.cursor() as cur:
-                estudiantes = list_questionnaires_by_profile(cur, "estudiante")
+                estudiantes = [
+                    con_nivel_atencion(fila)
+                    for fila in list_questionnaires_by_profile(cur, "estudiante")
+                ]
                 padres = list_questionnaires_by_profile(cur, "padre")
 
         return {

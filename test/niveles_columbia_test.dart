@@ -88,4 +88,18 @@ void main() {
       );
     });
   });
+
+  // 17 dic: el monitoreo del administrador muestra el nivel del servidor.
+  test('el nivel del servidor se traduce al de la app', () {
+    expect(nivelColumbiaDeServidor('urgente'), NivelColumbia.urgente);
+    expect(nivelColumbiaDeServidor('comunitario'), NivelColumbia.comunitario);
+    expect(nivelColumbiaDeServidor('seguimiento'), NivelColumbia.seguimiento);
+    expect(nivelColumbiaDeServidor('sin_riesgo'), NivelColumbia.sinRiesgo);
+  });
+
+  test('un nivel ausente o desconocido no se vuelve «sin riesgo»', () {
+    expect(nivelColumbiaDeServidor(null), isNull);
+    expect(nivelColumbiaDeServidor('alto'), isNull);
+    expect(nivelColumbiaDeServidor(3), isNull);
+  });
 }
